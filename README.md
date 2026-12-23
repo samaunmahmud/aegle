@@ -104,7 +104,7 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 | **Best results** | malaria cells **AUC 0.997**, colonoscopy **0.995**, colorectal tissue **0.994**, brain MRI tumour type **0.992**, chest X-ray **0.974** |
 | **Honesty checks** | every image model is compared with a "shortcut" model that sees only image size and colour; **2 models were withdrawn** after failing their checks |
 | **Speed** | a study goes from upload to AI finding on the worklist in **a few seconds** on a laptop CPU |
-| **Tests** | **73 backend** (JUnit with a real Postgres in Testcontainers), **40 inference** (pytest), **40 frontend** (Vitest), run by GitHub Actions on every push |
+| **Tests** | **88 backend** (JUnit with a real Postgres in Testcontainers), **40 inference** (pytest), **45 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
 | **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 8 database migrations |
 | **Security** | TLS on every connection, mutual TLS for DICOM, row-level security per hospital, encrypted patient identifiers, a hash-chained audit log, rate limits and a strict Content Security Policy |
 | **Interoperability** | signed reports leave as **HL7 FHIR R4** (DiagnosticReport, Observation, ImagingStudy, Device, Provenance), checked in CI against the published structure definitions |
@@ -547,7 +547,7 @@ Per transaction the API sets the tenant with `SET LOCAL app.current_org_id = '<u
 GitHub Actions runs all three suites on every push and pull request.
 
 ```bash
-cd core-api && mvn test                                 # 73 tests; real Postgres via Testcontainers (needs Docker)
+cd core-api && mvn test                                 # 88 tests; real Postgres via Testcontainers (needs Docker)
 cd inference-service && .venv/bin/python -m pytest -q  # 40 tests; builds small models, no weights needed
 cd frontend && npm run lint && npm test && npm run build   # 45 tests
 python tools/validate_fhir_examples.py docs/fhir            # the FHIR examples against the spec
