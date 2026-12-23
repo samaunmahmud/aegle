@@ -2070,6 +2070,27 @@ textarea {
   color: var(--rr-muted);
 }
 
+/* Send to the record system: the state of the report is the first thing to read. */
+.export-final,
+.export-preliminary {
+  margin: 0.4rem 0.75rem 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-left: 3px solid;
+  border-radius: var(--radius);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.export-final {
+  border-left-color: var(--routine-line);
+  background: rgba(58, 163, 90, 0.12);
+}
+
+.export-preliminary {
+  border-left-color: var(--urgent);
+  background: rgba(176, 94, 12, 0.14);
+}
+
 .finding-card {
   margin: 0.75rem;
   padding: 0.8rem 0.9rem;
