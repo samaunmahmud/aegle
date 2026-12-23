@@ -32,8 +32,9 @@ class FhirReportBuilderTest {
 
     private final ObjectMapper json = new ObjectMapper();
 
+    /** The last twelve digits of a UUID, so a test id reads as the thing it stands for. */
     private static UUID id(String last) {
-        return UUID.fromString("00000000-0000-4000-8000-0000000" + last);
+        return UUID.fromString("00000000-0000-4000-8000-" + last);
     }
 
     private static final OffsetDateTime ANALYSED = OffsetDateTime.parse("2026-12-20T09:14:33Z");
@@ -139,7 +140,7 @@ class FhirReportBuilderTest {
 
     @Test
     void aRejectedFindingIsWithdrawnAndLeftOutOfTheResults() {
-        Review reject = new Review(id("00000101"), id("00000011"), "Dr Amara Okafor", "REJECT", null,
+        Review reject = new Review(id("000000000101"), id("000000000011"), "Dr Amara Okafor", "REJECT", null,
                 "Artefact from the coil, not a tumour.", REVIEWED);
         JsonNode bundle = built(new Report(STUDY, PATIENT, DEPARTMENT, List.of(glioma(reject)), EXPORTED));
 
