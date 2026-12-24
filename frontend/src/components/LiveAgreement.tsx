@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError } from "../api/client";
 import type { AgreementRate, ModelPerformanceReport, SentinelState } from "../api/types";
+import { ConfidenceHonesty } from "./ConfidenceHonesty";
 import { Icon } from "./Icons";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -133,6 +134,9 @@ export function LiveAgreement({ modelId, hasActiveVersion }: { modelId: string; 
           )}
         </>
       )}
+
+      {/* Whether the figure the worklist is ordered by means anything here. */}
+      <ConfidenceHonesty calibration={report.calibration} />
 
       <p className="live-agreement-note">{report.note}</p>
     </section>

@@ -4940,3 +4940,64 @@ a.consult-study:hover {
     gap: 1rem;
   }
 }
+
+/* Does the model's confidence mean anything? */
+.calibration {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+  margin: 0.75rem 0;
+}
+
+.calibration-plot {
+  width: 220px;
+  height: 220px;
+  flex: 0 0 auto;
+}
+
+.calibration-ideal {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.calibration-axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.calibration-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.calibration-point {
+  fill: var(--accent);
+  fill-opacity: 0.75;
+}
+
+.calibration-label {
+  fill: var(--muted);
+  font-size: 9px;
+}
+
+.calibration-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.6rem 1.25rem;
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.calibration-figures dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.calibration-figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}

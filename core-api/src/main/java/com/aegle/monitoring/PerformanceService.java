@@ -54,13 +54,14 @@ public class PerformanceService {
      * @param overall        the agreement rate across every review of this version
      * @param sentinel       what the drift sentinel says, or null when there is no usable baseline
      * @param subgroups      the same rate split by modality, body part, patient sex and how the study arrived
+     * @param calibration    whether the model's confidence means what it says here
      * @param firstReview    when this version was first reviewed
      * @param lastReview     when it was last reviewed
      * @param note           what the reader should keep in mind about these numbers
      */
     public record Report(String modelName, String version, double baseline, String baselineSource, Rate overall,
-                         SentinelView sentinel, List<Subgroup> subgroups, OffsetDateTime firstReview,
-                         OffsetDateTime lastReview, String note) {
+                         SentinelView sentinel, List<Subgroup> subgroups, Calibration.Report calibration,
+                         OffsetDateTime firstReview, OffsetDateTime lastReview, String note) {
     }
 
     /**
@@ -69,7 +70,8 @@ public class PerformanceService {
      * as not agreeing, because in both cases the model's answer was not the one that went in the
      * record.
      */
-    private record Row(boolean agreed, String modality, String bodyPart, String patientSex, String source) {
+    private record Row(boolean agreed, String modality, String bodyPart, String patientSex, String source,
+                       Double probability) {
     }
 
     /** The version being reported on, and the baseline recorded when it was registered. */
@@ -125,7 +127,8 @@ public class PerformanceService {
                     .orElseThrow(() -> new NotFoundException("model version"));
 
             List<Row> rows = jdbc.sql("""
-                            SELECT cr.decision = 'ACCEPT' AS agreed, s.modality, s.body_part, p.sex, s.source
+                            SELECT cr.decision = 'ACCEPT' AS agreed, s.modality, s.body_part, p.sex, s.source,
+                                   pr.probability
                             FROM clinician_reviews cr
                             JOIN predictions pr ON pr.id = cr.prediction_id
                             JOIN inference_jobs j ON j.id = pr.job_id
@@ -134,8 +137,12 @@ public class PerformanceService {
                             WHERE j.model_version_id = :id
                             ORDER BY cr.reviewed_at, cr.id""")
                     .param("id", modelVersionId)
-                    .query((rs, i) -> new Row(rs.getBoolean("agreed"), rs.getString("modality"),
-                            rs.getString("body_part"), rs.getString("sex"), rs.getString("source")))
+                    .query((rs, i) -> {
+                        double probability = rs.getDouble("probability");
+                        return new Row(rs.getBoolean("agreed"), rs.getString("modality"),
+                                rs.getString("body_part"), rs.getString("sex"), rs.getString("source"),
+                                rs.wasNull() ? null : probability);
+                    })
                     .list();
 
             Window window = jdbc.sql("""
@@ -168,8 +175,24 @@ public class PerformanceService {
 
             return new Report(version.modelName(), version.version(), baseline,
                     baselineSource(version.validationAccuracy(), baseline), overall, sentinel,
-                    subgroups(rows, baseline), window.firstReview(), window.lastReview(), NOTE);
+                    subgroups(rows, baseline), calibration(rows), window.firstReview(),
+                    window.lastReview(), NOTE);
         });
+    }
+
+    /**
+     * Whether the confidence on this version's findings has meant anything here.
+     *
+     * <p>Only reviews whose prediction still carries a probability count. A review with none is
+     * not a prediction the model was unsure about; it is one this cannot measure, and letting it
+     * through as nought would make the model look wrong rather than unmeasured.
+     */
+    private static Calibration.Report calibration(List<Row> rows) {
+        List<Calibration.Review> reviews = rows.stream()
+                .filter(row -> row.probability() != null)
+                .map(row -> new Calibration.Review(row.probability(), row.agreed()))
+                .toList();
+        return Calibration.of(reviews);
     }
 
     /** Splits the reviews four ways. A group with nothing in it is left out rather than shown as 0/0. */
