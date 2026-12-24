@@ -41,7 +41,7 @@
 - **What it is:** a web app a hospital department runs on its own servers. Scans arrive from the scanners (DICOM) or by upload, an AI model reads each one in seconds, and the case lands on a **worklist ranked by urgency** instead of arrival time.
 - **Who it's for:** radiologists, pathologists, cardiologists and other doctors who read images and recordings, the juniors who need a second opinion, and the governance teams who must prove who saw what.
 - **What makes it different:** the AI is never a black box and never has the last word. Every ranking can be explained, every model shows where it fails, every finding needs a clinician's signature, and every read of patient data is written to a tamper-evident audit log.
-- **What it's built from:** a Spring Boot API, a Python/PyTorch inference service, a React front end, PostgreSQL with row-level security, Keycloak for sign-in, Orthanc for DICOM, MinIO for images, TLS on every connection, and 150+ automated tests in CI.
+- **What it's built from:** a Spring Boot API, a Python/PyTorch inference service, a React front end, PostgreSQL with row-level security, Keycloak for sign-in, Orthanc for DICOM, MinIO for images, TLS on every connection, and ~200 automated tests in CI.
 
 ## Contents
 
@@ -103,7 +103,7 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 | **Best results** | malaria cells **AUC 0.997**, colonoscopy **0.995**, colorectal tissue **0.994**, brain MRI tumour type **0.992**, chest X-ray **0.974** |
 | **Honesty checks** | every image model is compared with a "shortcut" model that sees only image size and colour; **2 models were withdrawn** after failing their checks |
 | **Speed** | a study goes from upload to AI finding on the worklist in **a few seconds** on a laptop CPU |
-| **Tests** | **73 backend** (JUnit with a real Postgres in Testcontainers), **40 inference** (pytest), **40 frontend** (Vitest), run by GitHub Actions on every push |
+| **Tests** | **89 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **63 frontend** (Vitest) — 197 in all, run by GitHub Actions on every push |
 | **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 8 database migrations |
 | **Security** | TLS on every connection, mutual TLS for DICOM, row-level security per hospital, encrypted patient identifiers, a hash-chained audit log, rate limits and a strict Content Security Policy |
 
