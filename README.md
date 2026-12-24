@@ -78,7 +78,7 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 
 1. **A scan arrives.** From a scanner over DICOM (mutual TLS), or dragged into the browser. Patient identifiers are encrypted the moment they are stored.
 2. **The right AI model reads it.** Each model is registered for a modality and body part, so a chest X-ray goes to the pneumonia model and a blood smear to the malaria model. It returns probabilities, a heatmap of where it looked, and the exact model version and weights hash.
-3. **It joins the worklist by urgency.** A priority score built from *probability × clinical urgency + time waiting* ranks the case. Critical findings raise an alert that stays until someone acknowledges it.
+3. **It joins the worklist by urgency.** A priority score built from *probability × clinical urgency + time waiting* ranks the case. Critical findings raise an alert that stays until someone acknowledges it. Past its deadline a case climbs without a cap, so nothing the model scored low can be left behind a stream of cases it scored higher — the study the model was wrong about is exactly the one that would otherwise wait longest. The worst case is arithmetic, not hope: [docs/worklist.md](docs/worklist.md) has the bound for each urgency class.
 4. **A clinician reads it in a reading-room viewer.** Zoom, pan, contrast, invert, the AI overlay, comparison with the patient's earlier scans, and a "why this priority?" breakdown.
 5. **Unsure? Ask a colleague.** A consult panel on every page sends the question to a named consultant or anyone on duty, linked to the study.
 6. **The clinician signs.** Agree, amend or disagree. The AI's output only becomes part of the record once a clinician has signed it, and every step is in the audit log.
