@@ -8,7 +8,6 @@ import com.aegle.loop.ClosedLoop.Urgency;
 import com.aegle.security.Actor;
 import com.aegle.tenant.TenantTx;
 import com.aegle.web.NotFoundException;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -35,13 +34,11 @@ public class LoopService {
     private final JdbcClient jdbc;
     private final TenantTx tenantTx;
     private final AuditService audit;
-    private final Clock clock;
 
-    public LoopService(JdbcClient jdbc, TenantTx tenantTx, AuditService audit, Clock clock) {
+    public LoopService(JdbcClient jdbc, TenantTx tenantTx, AuditService audit) {
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
         this.audit = audit;
-        this.clock = clock;
     }
 
     /** One loop as the page receives it. */
@@ -74,7 +71,7 @@ public class LoopService {
                             VALUES (:id, :org, :prediction, :urgency, :sentTo, :now)""")
                     .param("id", id).param("org", actor.orgId()).param("prediction", predictionId)
                     .param("urgency", urgency.name()).param("sentTo", sendTo)
-                    .param("now", OffsetDateTime.now(clock))
+                    .param("now", OffsetDateTime.now())
                     .update();
             audit.record(actor.orgId(), actor.userId(), "FINDING_SENT", "prediction",
                     predictionId.toString(), Map.of("urgency", urgency.name()));
@@ -94,7 +91,7 @@ public class LoopService {
                             UPDATE finding_loops
                                SET acknowledged_by_id = :who, acknowledged_at = :now
                              WHERE id = :id AND acknowledged_at IS NULL AND stood_down_at IS NULL""")
-                    .param("who", actor.userId()).param("now", OffsetDateTime.now(clock))
+                    .param("who", actor.userId()).param("now", OffsetDateTime.now())
                     .param("id", loopId)
                     .update();
             if (changed == 0) {
@@ -136,7 +133,7 @@ public class LoopService {
     public View followUpDone(Actor actor, UUID loopId) {
         return tenantTx.executeAs(actor.orgId(), () -> {
             jdbc.sql("UPDATE finding_loops SET follow_up_done_at = :now WHERE id = :id")
-                    .param("now", OffsetDateTime.now(clock)).param("id", loopId)
+                    .param("now", OffsetDateTime.now()).param("id", loopId)
                     .update();
             audit.record(actor.orgId(), actor.userId(), "FOLLOW_UP_DONE", "finding_loop",
                     loopId.toString(), Map.of());
@@ -153,7 +150,7 @@ public class LoopService {
             jdbc.sql("""
                             UPDATE finding_loops SET stood_down_at = :now, stood_down_reason = :why
                              WHERE id = :id AND stood_down_at IS NULL""")
-                    .param("now", OffsetDateTime.now(clock)).param("why", reason).param("id", loopId)
+                    .param("now", OffsetDateTime.now()).param("why", reason).param("id", loopId)
                     .update();
             audit.record(actor.orgId(), actor.userId(), "FINDING_STOOD_DOWN", "finding_loop",
                     loopId.toString(), Map.of("reason", reason));
@@ -164,8 +161,8 @@ public class LoopService {
     /** What is outstanding, what shut recently, and how the department is doing. */
     public Board board(Actor actor, int days) {
         return tenantTx.executeAs(actor.orgId(), () -> {
-            Instant now = clock.instant();
-            LocalDate today = LocalDate.now(clock);
+            Instant now = Instant.now();
+            LocalDate today = LocalDate.now();
             List<Row> rows = jdbc.sql("""
                             SELECT l.id, l.prediction_id, l.urgency, l.sent_at, l.acknowledged_at,
                                    l.follow_up_due_by, l.follow_up_note, l.follow_up_done_at,
@@ -180,7 +177,7 @@ public class LoopService {
                               LEFT JOIN users u ON u.id = l.acknowledged_by_id
                              WHERE l.sent_at > :since
                              ORDER BY l.sent_at DESC""")
-                    .param("since", OffsetDateTime.now(clock).minusDays(days))
+                    .param("since", OffsetDateTime.now().minusDays(days))
                     .query((rs, i) -> new Row(
                             rs.getObject("id", UUID.class),
                             rs.getObject("prediction_id", UUID.class),
@@ -252,7 +249,7 @@ public class LoopService {
     }
 
     private View view(Row row) {
-        return view(row, clock.instant(), LocalDate.now(clock));
+        return view(row, Instant.now(), LocalDate.now());
     }
 
     private static View view(Row row, Instant now, LocalDate today) {
