@@ -34,7 +34,9 @@ class PushNotificationTest extends IntegrationTestBase {
 
     @Test
     void a_finished_reading_publishes_an_event_describing_it() throws Exception {
-        UUID studyId = upload(radiologist(), "MRN-1", 96);   // 96% pneumonia: critical
+        // The stub reports pneumonia, which the triage policy classes as URGENT. No stub
+        // label maps to CRITICAL, so the critical flag is exercised as a unit below.
+        UUID studyId = upload(radiologist(), "MRN-1", 96);
         worker.runOnce(org);
 
         List<NotificationEvent> events = tenantTx.executeAs(org, () -> notifications.since(org, 0, 50));
@@ -45,8 +47,8 @@ class PushNotificationTest extends IntegrationTestBase {
         assertThat(e.focusType()).isEqualTo("ImagingStudy");
         assertThat(e.focusId()).isEqualTo(studyId);
         assertThat(e.eventNumber()).isEqualTo(1);
-        assertThat(e.context().get("critical").asBoolean()).isTrue();
-        assertThat(e.context().get("urgencyClass").asText()).isEqualTo("CRITICAL");
+        assertThat(e.context().get("urgencyClass").asText()).isEqualTo("URGENT");
+        assertThat(e.context().get("critical").asBoolean()).isFalse();
         assertThat(e.context().get("specialty").asText()).isEqualTo("RADIOLOGY");
     }
 
@@ -68,7 +70,7 @@ class PushNotificationTest extends IntegrationTestBase {
         upload(radiologist(), "MRN-4", 20);
         worker.runOnce(org);
 
-        upload(as("rad-other", other, "RADIOLOGIST"), "MRN-5", 90);
+        upload(as("rad-" + other, other, "RADIOLOGIST"), "MRN-5", 90);
         worker.runOnce(other);
 
         assertThat(tenantTx.executeAs(org, () -> notifications.since(org, 0, 50)).stream()
@@ -81,7 +83,7 @@ class PushNotificationTest extends IntegrationTestBase {
     @Test
     void one_organisation_never_sees_anothers_events() throws Exception {
         UUID other = newOrg();
-        upload(as("rad-other", other, "RADIOLOGIST"), "MRN-6", 95);
+        upload(as("rad-" + other, other, "RADIOLOGIST"), "MRN-6", 95);
         worker.runOnce(other);
 
         // Row-level security, not a WHERE clause we could forget: asking as `org` returns nothing.
@@ -97,9 +99,9 @@ class PushNotificationTest extends IntegrationTestBase {
         UUID studyId = upload(radiologist(), "MRN-7", 93);
         worker.runOnce(org);
 
-        UUID predictionId = owner.queryForObject(
-                "SELECT pr.id FROM predictions pr JOIN inference_jobs j ON j.id = pr.job_id WHERE j.study_id = ?",
-                UUID.class, studyId);
+        UUID predictionId = owner.queryForObject("""
+                SELECT pr.id FROM predictions pr JOIN inference_jobs j ON j.id = pr.job_id
+                WHERE j.study_id = ? ORDER BY pr.probability DESC LIMIT 1""", UUID.class, studyId);
         mvc.perform(post("/api/predictions/" + predictionId + "/review")
                         .contentType("application/json").content("{\"decision\":\"ACCEPT\"}")
                         .with(radiologist()))
@@ -190,7 +192,8 @@ class PushNotificationTest extends IntegrationTestBase {
         JsonNode event = status.get("notificationEvent").get(0);
         assertThat(event.get("eventNumber").asText()).isEqualTo("1");
         assertThat(event.get("focus").get("reference").asText()).isEqualTo("ImagingStudy/" + studyId);
-        assertThat(event.get("_aegle").get("context").get("critical").asBoolean()).isTrue();
+        assertThat(event.get("_aegle").get("topic").asText()).isEqualTo("study-triaged");
+        assertThat(event.get("_aegle").get("context").get("urgencyClass").asText()).isEqualTo("URGENT");
 
         // id-only: the entry says which record changed and how to read it, and carries none of it.
         JsonNode entry = bundle.get("entry").get(1);
@@ -240,10 +243,25 @@ class PushNotificationTest extends IntegrationTestBase {
 
     @Test
     void each_open_connection_is_tracked_separately() throws Exception {
+        // Counted per organisation: every test gets a fresh one, and the global count carries
+        // over from earlier tests because MockMvc never closes an emitter.
+        assertThat(stream.subscriberCount(org)).isZero();
         openStream("-1");
-        assertThat(stream.subscriberCount()).isEqualTo(1);
+        assertThat(stream.subscriberCount(org)).isEqualTo(1);
         openStream("-1");
-        assertThat(stream.subscriberCount()).isEqualTo(2);
+        assertThat(stream.subscriberCount(org)).isEqualTo(2);
+    }
+
+    @Test
+    void a_critical_label_is_flagged_as_critical() {
+        // The flag the front end raises its alert from. The stub only produces URGENT
+        // findings, so the mapping itself is checked here rather than through an upload.
+        assertThat(EventStream.triageContext("NEUROLOGY", "CRITICAL", 101.5))
+                .containsEntry("critical", true)
+                .containsEntry("urgencyClass", "CRITICAL")
+                .containsEntry("specialty", "NEUROLOGY");
+        assertThat(EventStream.triageContext("RADIOLOGY", "URGENT", 60.0)).containsEntry("critical", false);
+        assertThat(EventStream.triageContext(null, null, 0)).containsEntry("critical", false);
     }
 
     @Test

@@ -127,7 +127,8 @@ public class EventStream {
         return byOrg.values().stream().mapToInt(Collection::size).sum();
     }
 
-    int subscriberCount(UUID orgId) {
+    /** How many connections one organisation has open. */
+    public int subscriberCount(UUID orgId) {
         Collection<Subscriber> subs = byOrg.get(orgId);
         return subs == null ? 0 : subs.size();
     }
