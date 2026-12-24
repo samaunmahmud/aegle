@@ -268,7 +268,7 @@ public final class Drift {
     }
 
     /** Q(x) = 2 sum (-1)^(k-1) exp(-2 k^2 x^2), the Kolmogorov distribution's tail. */
-    static double kolmogorov(double x) {
+    public static double kolmogorov(double x) {
         if (x <= 0) {
             return 1;
         }
