@@ -1,8 +1,10 @@
 package com.aegle.monitoring;
 
+import com.aegle.audit.AuditService;
 import com.aegle.monitoring.AgreementMonitor.Outcome;
 import com.aegle.monitoring.AgreementMonitor.Rate;
 import com.aegle.monitoring.AgreementMonitor.Sentinel;
+import com.aegle.security.Actor;
 import com.aegle.tenant.TenantTx;
 import com.aegle.web.NotFoundException;
 import java.time.OffsetDateTime;
@@ -84,23 +86,32 @@ public class PerformanceService {
 
     private final JdbcClient jdbc;
     private final TenantTx tenantTx;
+    private final AuditService audit;
 
-    public PerformanceService(JdbcClient jdbc, TenantTx tenantTx) {
+    public PerformanceService(JdbcClient jdbc, TenantTx tenantTx, AuditService audit) {
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
+        this.audit = audit;
     }
 
     /** The same report for whichever version of a model is live now. */
-    public Report activeVersionReport(UUID orgId, UUID modelId) {
-        UUID versionId = tenantTx.executeAs(orgId, () -> jdbc
+    public Report activeVersionReport(Actor actor, UUID modelId) {
+        UUID versionId = tenantTx.executeAs(actor.orgId(), () -> jdbc
                 .sql("SELECT id FROM model_versions WHERE model_id = :id AND active")
                 .param("id", modelId).query(UUID.class).optional()
                 .orElseThrow(() -> new NotFoundException("active version of this model")));
-        return report(orgId, versionId);
+        return report(actor, versionId);
     }
 
-    /** The monitoring report for one model version, within one organisation's own reviews. */
-    public Report report(UUID orgId, UUID modelVersionId) {
+    /**
+     * The monitoring report for one model version, within one organisation's own reviews.
+     *
+     * <p>The audit entry is written inside the same tenant transaction as the queries: the audit
+     * table has its own row-level security, so a write outside the transaction is rejected by the
+     * database rather than quietly going to the wrong organisation.
+     */
+    public Report report(Actor actor, UUID modelVersionId) {
+        UUID orgId = actor.orgId();
         return tenantTx.executeAs(orgId, () -> {
             Version version = jdbc.sql("""
                             SELECT m.name AS model_name, mv.version,
@@ -150,6 +161,10 @@ public class PerformanceService {
                 }
                 sentinel = SentinelView.of(AgreementMonitor.sentinel(stream, baseline));
             }
+
+            audit.record(orgId, actor.userId(), "MODEL_PERFORMANCE_VIEWED", "model_version",
+                    modelVersionId.toString(), Map.of("state",
+                            sentinel == null ? "NO_BASELINE" : sentinel.state().name()));
 
             return new Report(version.modelName(), version.version(), baseline,
                     baselineSource(version.validationAccuracy(), baseline), overall, sentinel,
