@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError } from "../api/client";
 import type { AgreementRate, ModelPerformanceReport, SentinelState } from "../api/types";
 import { ConfidenceHonesty } from "./ConfidenceHonesty";
+import { GroundMoved } from "./GroundMoved";
 import { Icon } from "./Icons";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -137,6 +138,9 @@ export function LiveAgreement({ modelId, hasActiveVersion }: { modelId: string; 
 
       {/* Whether the figure the worklist is ordered by means anything here. */}
       <ConfidenceHonesty calibration={report.calibration} />
+
+      {/* The figures above need an outcome for every case. This one needs none, and answers first. */}
+      <GroundMoved modelId={modelId} hasActiveVersion={hasActiveVersion} />
 
       <p className="live-agreement-note">{report.note}</p>
     </section>

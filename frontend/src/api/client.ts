@@ -6,6 +6,7 @@ import type {
   ConsultDetail,
   ConsultMessage,
   ConsultThread,
+  DriftReport,
   NewConsult,
   Person,
   AuditVerification,
@@ -96,6 +97,9 @@ export const api = {
 
   modelPerformance: (modelId: string) =>
     request<ModelPerformanceReport>(`/api/models/${modelId}/performance`),
+
+  /** Whether the data arriving still looks like the data this version started on. */
+  modelDrift: (modelId: string) => request<DriftReport>(`/api/models/${modelId}/drift`),
 
   setModelEnabled: (modelId: string, enabled: boolean) =>
     request<{ modelId: string; enabled: boolean }>(`/api/models/${modelId}/enabled`, {

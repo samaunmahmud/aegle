@@ -293,6 +293,46 @@ export interface CalibrationReport {
 }
 
 /** How a model version has done since it went live, from the clinicians' own verdicts. */
+/**
+ * Whether the data arriving still looks like the data the version started on.
+ *
+ * Uses no outcomes at all, so it answers before anybody knows whether a prediction was right. It
+ * cannot say the model got worse — only that the conditions have moved.
+ */
+export interface DriftReport {
+  modelName: string;
+  version: string;
+  /** How many studies the baseline rests on. */
+  baselineFrom: number;
+  report: {
+    features: DriftFeature[];
+    /** How many survived the correction for testing several features at once. */
+    flagged: number;
+    tested: number;
+    live: number;
+    /** False when too few studies have arrived to test anything. */
+    enough: boolean;
+    summary: string;
+    /** Stated on every report, because the thing it cannot say is what a reader will assume. */
+    limitation: string;
+  };
+  baselineNote: string;
+}
+
+export interface DriftFeature {
+  name: string;
+  kind: "NUMBER" | "CATEGORY";
+  /** KS's D for a number, chi-squared for a category. */
+  statistic: number;
+  pValue: number;
+  /** The Population Stability Index, or null where there is nothing to compare. */
+  psi: number | null;
+  reference: number;
+  live: number;
+  flagged: boolean;
+  note: string;
+}
+
 export interface ModelPerformanceReport {
   modelName: string;
   version: string;
