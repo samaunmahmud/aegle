@@ -133,7 +133,8 @@ public final class ClosedLoop {
                                 + " recipient. A result nobody has opened has not been communicated,"
                                 + " whatever the record says.");
             }
-            if (late.isPositive()) {
+            // Java 17 has no Duration.isPositive, and "not negative" would count zero as late.
+            if (late.toMillis() > 0) {
                 return new Status(State.LATE, openFor, late, true,
                         "Sent " + plain(openFor) + " ago and still not acknowledged — "
                                 + plain(late) + " past the " + plain(loop.urgency().acknowledgeWithin())
