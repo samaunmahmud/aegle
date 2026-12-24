@@ -113,7 +113,9 @@ public final class Calibration {
      * @param uncertainty    the base rate's own variance, which no model can do anything about
      * @param temperature    the fitted correction, or null when there is not enough to fit one
      * @param errorAfter     the ECE the temperature would leave behind, or null with no temperature
-     * @param overconfident  true when the model claims more than it delivers, across the curve
+     * @param overconfident  true when the model claims more than it delivers: the fitted
+     *                       temperature is above one, or with no temperature, the curve sits above
+     *                       the diagonal on average
      */
     public record Report(int reviews, List<Bin> bins, double expectedError, double maximumError,
                          double brier, double reliability, double resolution, double uncertainty,
@@ -151,7 +153,12 @@ public final class Calibration {
 
         Double temperature = n >= MIN_FOR_CALIBRATION ? fitTemperature(reviews) : null;
         Double after = temperature == null ? null : expectedErrorAt(reviews, temperature);
-        boolean overconfident = signedGap > 0;
+        // The fitted temperature says which way the model is wrong, and the mean gap does not: a
+        // model whose probabilities are too sharp is over the truth below a half and under it
+        // above, so the two halves cancel and the gap reads as honest. A temperature above one is
+        // a model that has to be softened, which is what being overconfident means. The gap is
+        // only the fallback, for when there were too few reviews to fit anything.
+        boolean overconfident = temperature != null ? temperature > 1 : signedGap > 0;
         return new Report(n, bins, expected, maximum, brier, reliability, resolution, uncertainty,
                 temperature, after, overconfident,
                 summarise(n, expected, maximum, bins, temperature, after, overconfident, resolution));

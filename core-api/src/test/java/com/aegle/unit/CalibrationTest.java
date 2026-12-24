@@ -80,8 +80,10 @@ class CalibrationTest {
 
         Report report = Calibration.of(reviews);
 
-        assertThat(report.overconfident()).isFalse();
+        // The mean gap is near zero here, because a model whose probabilities are too sharp is
+        // over the truth below a half and under it above. The temperature is what catches it.
         assertThat(report.temperature()).isLessThan(1.0);
+        assertThat(report.overconfident()).isFalse();
         assertThat(report.summary()).contains("claims less than it delivers");
     }
 
