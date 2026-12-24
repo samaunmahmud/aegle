@@ -70,6 +70,14 @@ public class PerformanceService {
     private record Row(boolean agreed, String modality, String bodyPart, String patientSex, String source) {
     }
 
+    /** The version being reported on, and the baseline recorded when it was registered. */
+    private record Version(String modelName, String version, String validationAccuracy) {
+    }
+
+    /** When this version's reviews start and stop. */
+    private record Window(OffsetDateTime firstReview, OffsetDateTime lastReview) {
+    }
+
     static final String NOTE = "Agreement is not accuracy. A clinician reviewing a finding has already seen what"
             + " the model said, so these rates measure how often the reading was left standing, not how often it"
             + " was right. Read a fall as a reason to look, not as a measurement of harm.";
@@ -94,12 +102,15 @@ public class PerformanceService {
     /** The monitoring report for one model version, within one organisation's own reviews. */
     public Report report(UUID orgId, UUID modelVersionId) {
         return tenantTx.executeAs(orgId, () -> {
-            Map<String, Object> version = jdbc.sql("""
+            Version version = jdbc.sql("""
                             SELECT m.name AS model_name, mv.version,
                                    mv.validation_metrics ->> 'accuracy' AS validation_accuracy
                             FROM model_versions mv JOIN ai_models m ON m.id = mv.model_id
                             WHERE mv.id = :id""")
-                    .param("id", modelVersionId).query().optionalMap()
+                    .param("id", modelVersionId)
+                    .query((rs, i) -> new Version(rs.getString("model_name"), rs.getString("version"),
+                            rs.getString("validation_accuracy")))
+                    .optional()
                     .orElseThrow(() -> new NotFoundException("model version"));
 
             List<Row> rows = jdbc.sql("""
@@ -116,15 +127,18 @@ public class PerformanceService {
                             rs.getString("body_part"), rs.getString("sex"), rs.getString("source")))
                     .list();
 
-            Map<String, Object> when = jdbc.sql("""
+            Window window = jdbc.sql("""
                             SELECT min(cr.reviewed_at) AS first_review, max(cr.reviewed_at) AS last_review
                             FROM clinician_reviews cr
                             JOIN predictions pr ON pr.id = cr.prediction_id
                             JOIN inference_jobs j ON j.id = pr.job_id
                             WHERE j.model_version_id = :id""")
-                    .param("id", modelVersionId).query().singleMap();
+                    .param("id", modelVersionId)
+                    .query((rs, i) -> new Window(rs.getObject("first_review", OffsetDateTime.class),
+                            rs.getObject("last_review", OffsetDateTime.class)))
+                    .single();
 
-            double baseline = parseBaseline(version.get("validation_accuracy"));
+            double baseline = parseBaseline(version.validationAccuracy());
             int agreed = (int) rows.stream().filter(Row::agreed).count();
             Rate overall = AgreementMonitor.rate(agreed, rows.size());
 
@@ -137,10 +151,9 @@ public class PerformanceService {
                 sentinel = SentinelView.of(AgreementMonitor.sentinel(stream, baseline));
             }
 
-            return new Report((String) version.get("model_name"), (String) version.get("version"),
-                    baseline, baselineSource(version.get("validation_accuracy"), baseline), overall, sentinel,
-                    subgroups(rows, baseline),
-                    (OffsetDateTime) when.get("first_review"), (OffsetDateTime) when.get("last_review"), NOTE);
+            return new Report(version.modelName(), version.version(), baseline,
+                    baselineSource(version.validationAccuracy(), baseline), overall, sentinel,
+                    subgroups(rows, baseline), window.firstReview(), window.lastReview(), NOTE);
         });
     }
 
@@ -184,18 +197,18 @@ public class PerformanceService {
         return !Double.isNaN(baseline) && baseline >= AgreementMonitor.MIN_BASELINE && baseline < 1;
     }
 
-    private static double parseBaseline(Object validationAccuracy) {
+    private static double parseBaseline(String validationAccuracy) {
         if (validationAccuracy == null) {
             return Double.NaN;
         }
         try {
-            return Double.parseDouble(validationAccuracy.toString());
+            return Double.parseDouble(validationAccuracy);
         } catch (NumberFormatException notANumber) {
             return Double.NaN;
         }
     }
 
-    private static String baselineSource(Object validationAccuracy, double baseline) {
+    private static String baselineSource(String validationAccuracy, double baseline) {
         if (validationAccuracy == null) {
             return "This version was registered without validation metrics, so there is nothing to compare"
                     + " today's reviews against. The sentinel stays off until it has a baseline.";
