@@ -224,6 +224,49 @@ export interface SpecialtySummary {
   oldestWaitingSince: string | null;
 }
 
+/** A rate with the 95% Wilson interval round it; rate is NaN when nothing has been reviewed. */
+export interface AgreementRate {
+  agreed: number;
+  reviewed: number;
+  rate: number | null;
+  low: number | null;
+  high: number | null;
+}
+
+export type SentinelState = "TOO_SOON" | "STEADY" | "WATCH" | "ALERT";
+
+export interface Sentinel {
+  state: SentinelState;
+  score: number;
+  limit: number;
+  signalledAt: number;
+  reviewed: number;
+  baseline: number;
+  watchingFor: number;
+  summary: string;
+}
+
+export interface AgreementSubgroup {
+  dimension: string;
+  value: string;
+  rate: AgreementRate;
+  belowBaseline: boolean;
+}
+
+/** How a model version has done since it went live, from the clinicians' own verdicts. */
+export interface ModelPerformanceReport {
+  modelName: string;
+  version: string;
+  baseline: number | null;
+  baselineSource: string;
+  overall: AgreementRate;
+  sentinel: Sentinel | null;
+  subgroups: AgreementSubgroup[];
+  firstReview: string | null;
+  lastReview: string | null;
+  note: string;
+}
+
 export interface ModelEntry {
   id: string;
   name: string;

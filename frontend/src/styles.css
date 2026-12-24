@@ -4827,3 +4827,116 @@ a.consult-study:hover {
     flex-wrap: wrap;
   }
 }
+
+/* ---------------------------------------------------- live model agreement
+   The one part of the model card that can say the model has changed since it
+   was approved. The state colours reuse the triage palette so that "stop" here
+   reads the same as "critical" on the worklist. */
+.live-agreement {
+  border-top: 1px solid var(--border);
+  padding: 0.9rem 1rem 1rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.live-agreement-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--neutral);
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+
+.live-agreement-head h4 {
+  margin: 0 0 0.15rem;
+  font-size: 0.9rem;
+}
+
+.live-agreement-head p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.live-agreement-head svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.1rem;
+}
+
+.live-agreement-head.state-steady {
+  border-left-color: var(--routine-line);
+  background: var(--routine-bg);
+}
+
+.live-agreement-head.state-watch {
+  border-left-color: var(--urgent-line);
+  background: var(--urgent-bg);
+}
+
+.live-agreement-head.state-alert {
+  border-left-color: var(--critical);
+  background: var(--critical-bg);
+}
+
+.live-agreement-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin: 0;
+}
+
+.live-agreement-figures dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+
+.live-agreement-figures dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.95rem;
+}
+
+.live-agreement-worst {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--urgent);
+}
+
+.live-agreement-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.live-agreement-table th,
+.live-agreement-table td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+
+.live-agreement-table tr.below th,
+.live-agreement-table tr.below td {
+  background: var(--urgent-bg);
+}
+
+.live-agreement-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--faint);
+  line-height: 1.5;
+}
+
+@media (max-width: 560px) {
+  .live-agreement-figures {
+    gap: 1rem;
+  }
+}

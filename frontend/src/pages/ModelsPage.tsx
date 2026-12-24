@@ -3,6 +3,7 @@ import { api, ApiError } from "../api/client";
 import type { ModelEntry } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { Icon, SpecialtyIcon } from "../components/Icons";
+import { LiveAgreement } from "../components/LiveAgreement";
 import { ModelPerformance } from "../components/ModelPerformance";
 import { PageHeader } from "../components/PageHeader";
 import { dateTime } from "../format";
@@ -136,6 +137,7 @@ function ModelCard({ model, onToggle, canToggle }: { model: ModelEntry; onToggle
           {typeof caveat === "string" && <div className="small muted">{caveat}</div>}
         </div>
       </div>
+      <LiveAgreement modelId={model.id} hasActiveVersion={Boolean(model.activeVersion)} />
       {test && (test["confusion"] || test["per_class"]) ? (
         <details className="perf">
           <summary>Performance on held-out patients: confusion matrix and per-class results</summary>
