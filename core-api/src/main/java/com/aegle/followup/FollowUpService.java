@@ -5,7 +5,6 @@ import com.aegle.followup.DidItHappen.Study;
 import com.aegle.followup.DidItHappen.Verdict;
 import com.aegle.security.Actor;
 import com.aegle.tenant.TenantTx;
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -29,12 +28,13 @@ public class FollowUpService {
 
     private final JdbcClient jdbc;
     private final TenantTx tenantTx;
-    private final Clock clock;
 
-    public FollowUpService(JdbcClient jdbc, TenantTx tenantTx, Clock clock) {
+    // No Clock is injected: Aegle has no Clock bean and everything here reads the date directly,
+    // the way LoopService next door does. Adding one service that wants one breaks the context for
+    // every test in the application, which is how this was found the first time.
+    public FollowUpService(JdbcClient jdbc, TenantTx tenantTx) {
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
-        this.clock = clock;
     }
 
     /**
@@ -93,7 +93,7 @@ public class FollowUpService {
             }
 
             Map<UUID, List<Study>> studies = studiesFor(rows.stream().map(Row::patientId).distinct().toList());
-            LocalDate today = LocalDate.now(clock);
+            LocalDate today = LocalDate.now();
 
             List<Outstanding> outstanding = new ArrayList<>(rows.size());
             for (Row row : rows) {
