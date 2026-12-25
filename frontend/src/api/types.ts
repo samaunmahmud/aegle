@@ -299,6 +299,41 @@ export interface CalibrationReport {
  * Uses no outcomes at all, so it answers before anybody knows whether a prediction was right. It
  * cannot say the model got worse — only that the conditions have moved.
  */
+/**
+ * Whether the follow-ups somebody recommended have actually arrived.
+ *
+ * Asks the imaging record rather than a person, because the person who would tick the box is not
+ * in the room when the scan happens. It never says a follow-up did not happen — only that no such
+ * study has arrived on this record, which is a fact about the record rather than the patient.
+ */
+export interface FollowUpBoard {
+  outstanding: FollowUp[];
+  happened: number;
+  waiting: number;
+  /** Passed their date with nothing arriving here. */
+  chase: number;
+  /** Written without an interval, so nothing can be checked against them. */
+  noDateGiven: number;
+  summary: string;
+  limitation: string;
+}
+
+export interface FollowUp {
+  loopId: string;
+  patientId: string;
+  label: string;
+  urgency: string;
+  recommendedOn: string | null;
+  dueBy: string;
+  modality: string | null;
+  bodyPart: string | null;
+  note: string | null;
+  state: "HAPPENED" | "WAITING" | "NOT_ON_THIS_RECORD" | "NO_DATE_GIVEN";
+  arrivedOn: string | null;
+  daysLate: number;
+  plain: string;
+}
+
 export interface DriftReport {
   modelName: string;
   version: string;
