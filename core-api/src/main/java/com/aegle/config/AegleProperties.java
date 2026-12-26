@@ -22,6 +22,7 @@ public record AegleProperties(
         @Valid @NotNull Models models,
         @Valid @NotNull Dicom dicom,
         @Valid @NotNull RateLimit rateLimit,
+        @Valid @NotNull Stream stream,
         @Valid @NotNull Triage triage) {
 
     public record Cors(List<String> allowedOrigins) {}
@@ -44,6 +45,15 @@ public record AegleProperties(
     /** Pulling studies from Orthanc. Credentials are Orthanc's REST login. */
     public record Dicom(boolean enabled, @NotBlank String orthancUrl, String username, String password,
                         @Positive long pollIntervalMs) {}
+
+    /**
+     * Push notifications. {@code sweepIntervalMs} is the worst-case delay between an event
+     * being committed and a connected browser seeing it; {@code heartbeatPeriod} is how long a
+     * quiet connection waits before being reassured it is still alive, and must stay well
+     * under any proxy's idle timeout.
+     */
+    public record Stream(boolean enabled, @Positive long sweepIntervalMs,
+                         @NotNull Duration heartbeatPeriod, @NotNull Duration connectionTimeout) {}
 
     public record RateLimit(@Positive int requestsPerMinute, @Positive int uploadsPerMinute) {}
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
+import { fallbackInterval, useLive, useLiveTopic } from "../live/LiveContext";
 import type { WorklistItem, WorklistState } from "../api/types";
 import { useDepartmentSummary } from "../components/DepartmentSummary";
 import { AiTag, PriorityTag, StateBadge } from "../components/Badges";
@@ -53,13 +54,20 @@ export function WorklistPage() {
       .catch((e) => setError(e instanceof ApiError ? e.message : "Failed to load worklist"));
   }, [view, specialty?.id]);
 
+  const live = useLive().state;
+
   useEffect(() => {
     setItems(null);
     load();
     // Cases keep moving (new studies, SLA ageing): refresh rather than make people reload.
-    const interval = setInterval(load, 15_000);
+    // With the stream up, an arriving case pushes; the timer is only there to re-age the SLA
+    // clocks and to catch anything push missed.
+    const interval = setInterval(load, fallbackInterval(live, 120_000, 15_000));
     return () => clearInterval(interval);
-  }, [load]);
+  }, [load, live]);
+
+  // A case was read, signed, or failed: the list it belongs to has changed.
+  useLiveTopic(["study-triaged", "study-reviewed", "study-failed"], () => load());
 
 
 

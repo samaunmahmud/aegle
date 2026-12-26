@@ -84,6 +84,11 @@ aegle:
     username: ${ORTHANC_USER:}
     password: ${ORTHANC_PASSWORD:}
     poll-interval-ms: 5000
+  stream:
+    enabled: true
+    sweep-interval-ms: 250     # worst case from a committed event to a connected browser
+    heartbeat-period: 20s      # must stay under the idle timeout of any proxy in front of us
+    connection-timeout: 30m    # the client reconnects with its cursor and loses nothing
   rate-limit:
     requests-per-minute: 300   # per user, all /api calls
     uploads-per-minute: 30     # per user, additionally, for POST /api/studies
