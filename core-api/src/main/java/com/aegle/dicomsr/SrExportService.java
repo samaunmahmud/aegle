@@ -59,7 +59,7 @@ public class SrExportService {
             var input = new SrReportBuilder.SrInput(
                     studyInstanceUid(studyId, references.studyUid()),
                     references.sopClassUid(),
-                    references.sopInstanceUids(),
+                    references.images(),
                     detail.study().modality(),
                     detail.study().accessionNo(),
                     detail.study().studyDate(),
@@ -79,7 +79,7 @@ public class SrExportService {
 
             audit.record(actor.orgId(), actor.userId(), "DICOM_SR_EXPORTED", "study", studyId.toString(),
                     Map.of("findings", findings.size(), "reviewed", reviewed, "verified", verified,
-                            "bytes", bytes.length, "referencedInstances", references.sopInstanceUids().size()));
+                            "bytes", bytes.length, "referencedInstances", references.images().size()));
 
             return new SrExport(bytes, "aegle-sr-" + studyId + ".dcm", verified, findings.size(), reviewed);
         });
@@ -109,22 +109,30 @@ public class SrExportService {
         return findings;
     }
 
-    private record References(String studyUid, String sopClassUid, List<String> sopInstanceUids) {}
+    private record References(String studyUid, String sopClassUid, List<SrReportBuilder.ReferencedImage> images) {}
 
+    /**
+     * The study's DICOM instances. The series UID is null for anything uploaded through the
+     * browser, and for anything ingested before Aegle began keeping it; {@link SrReportBuilder}
+     * leaves those out of the evidence sequence rather than inventing a series for them.
+     */
     private References references(UUID studyId) {
         String studyUid = jdbc.sql("SELECT dicom_study_uid FROM studies WHERE id = :id")
                 .param("id", studyId).query(String.class).optional().orElse(null);
-        var rows = jdbc.sql("""
-                        SELECT dicom_sop_uid, dicom_meta ->> 'SOPClassUID' AS sop_class
+        List<SrReportBuilder.ReferencedImage> images = jdbc.sql("""
+                        SELECT dicom_sop_uid,
+                               dicom_meta ->> 'SOPClassUID' AS sop_class,
+                               dicom_meta ->> 'SeriesInstanceUID' AS series_uid
                         FROM instances WHERE study_id = :id AND dicom_sop_uid IS NOT NULL
                         ORDER BY created_at, id""")
                 .param("id", studyId)
-                .query((rs, i) -> Map.entry(rs.getString("dicom_sop_uid"),
-                        Optional.ofNullable(rs.getString("sop_class")).orElse(SECONDARY_CAPTURE)))
+                .query((rs, i) -> new SrReportBuilder.ReferencedImage(
+                        Optional.ofNullable(rs.getString("sop_class")).orElse(SECONDARY_CAPTURE),
+                        rs.getString("dicom_sop_uid"),
+                        rs.getString("series_uid")))
                 .list();
-        List<String> sops = rows.stream().map(Map.Entry::getKey).toList();
-        String sopClass = rows.isEmpty() ? SECONDARY_CAPTURE : rows.get(0).getValue();
-        return new References(studyUid, sopClass, sops);
+        String sopClass = images.isEmpty() ? SECONDARY_CAPTURE : images.get(0).sopClassUid();
+        return new References(studyUid, sopClass, images);
     }
 
     /**

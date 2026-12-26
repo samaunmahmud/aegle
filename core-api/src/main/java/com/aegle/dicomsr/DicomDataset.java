@@ -37,6 +37,10 @@ public final class DicomDataset {
     private static final List<String> LONG_FORM =
             List.of("OB", "OD", "OF", "OL", "OV", "OW", "SQ", "UC", "UR", "UT", "UN");
 
+    /** PS3.5 Table 6.2-1, for the value representations this writer uses. */
+    private static final java.util.Map<String, Integer> MAX_LENGTH = java.util.Map.of(
+            "AE", 16, "CS", 16, "DA", 8, "DS", 16, "DT", 26, "IS", 12, "LO", 64, "SH", 16, "UI", 64);
+
     private record Element(String vr, byte[] value, List<DicomDataset> items) {}
 
     /** Ascending tag order. Unsigned, because group 0xFFFE sorts above 0x0008, not below zero. */
@@ -49,6 +53,16 @@ public final class DicomDataset {
      */
     public DicomDataset put(int tag, String vr, String value) {
         String text = value == null ? "" : value;
+        Integer max = MAX_LENGTH.get(vr);
+        if (max != null && text.length() > max) {
+            // A caller's bug, not a user's: a value that overruns its value representation makes
+            // the whole object non-conformant, and no DICOM reader will tell you so -- pydicom and
+            // highdicom both parse an over-long SH without a murmur. Values that can legitimately
+            // arrive too long are cut to size by the caller (SrReportBuilder.fit), deliberately.
+            throw new IllegalArgumentException(String.format(
+                    "(%04X,%04X) is %s, which holds %d characters, but the value is %d",
+                    tag >>> 16, tag & 0xFFFF, vr, max, text.length()));
+        }
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         if (bytes.length % 2 == 1) {
             byte pad = "UI".equals(vr) ? (byte) 0x00 : (byte) 0x20;
@@ -112,6 +126,10 @@ public final class DicomDataset {
             writeShort(out, 0);
             writeLong(out, value.length);
         } else {
+            if (value.length > 0xFFFE) {
+                throw new IllegalArgumentException(element.vr() + " value of " + value.length
+                        + " bytes does not fit a 16-bit length; it needs a long-form VR");
+            }
             writeShort(out, value.length);
         }
         out.writeBytes(value);

@@ -49,7 +49,16 @@ a clinician has replaced "Pituitary" with "Meningioma", reporting 22.1% against 
 a confidence the model never expressed. The number is stated in words instead.
 
 Each finding also carries a `Tracking Unique Identifier` derived from the prediction's own id, so
-two exports of the same finding are recognisably one finding rather than two.
+two exports of the same finding are recognisably one finding rather than two. The
+`Device Observer UID` is Aegle's implementation class UID — the same in every report Aegle writes,
+because it names the software that observed, not the report it observed into.
+
+Images are referenced twice: directly in the Image Library, and through
+`Current Requested Procedure Evidence Sequence`, which groups them by series. `Series Instance UID`
+is Type 1 there, so images whose series Aegle does not know — anything uploaded through the
+browser, and anything ingested before Aegle began recording it — are **left out of the evidence
+sequence** rather than filed under a stand-in. They are still named in the Image Library, which
+references instances directly and needs no series.
 
 ## The examples
 
@@ -81,6 +90,12 @@ That last check earned its place during development. The SNOMED code for "Absent
 reading of the specification, was `2667000`. It is `272519000`. The dictionary check caught it
 before it could reach a report.
 
+The validator also asserts two things no parser would question, because both were wrong in an
+earlier revision of this branch and **both pydicom and highdicom accepted them**: that the evidence
+sequence does not give the study UID as a series UID, and that the `Device Observer UID` is not
+just the report's own SOP Instance UID. Each is a well-formed UID in the wrong field — the class of
+mistake a validator catches only if someone thought to ask.
+
 `SrReportBuilderTest` builds the same two reports and fails if the output stops matching these files
 byte for byte, so the examples and the code cannot drift apart.
 
@@ -101,6 +116,11 @@ byte for byte, so the examples and the code cannot drift apart.
 - **Measurements with no UCUM unit are left out, not guessed.** `px` is the live case: UCUM has no
   unit for a pixel, and a pixel count is not a physical quantity without the image's pixel spacing.
   The same model reports the area as a percentage, and that is what leaves Aegle.
+- **Every prediction on the study is exported, including superseded ones.** If a study is
+  re-analysed — a new model version, or a re-run after a failure — the report carries the old
+  findings as well as the new, with nothing saying which is current, and one stale unreviewed
+  prediction holds the whole report at `PRELIMINARY`. That comes from how studies are read
+  throughout Aegle, not from this exporter, so fixing it belongs in a change of its own.
 - **No segmentation or ROI coordinates.** Aegle's models produce heatmaps, not contours, so there is
   nothing to put in a Segmentation or Parametric Map object yet. Findings reference the images they
   came from, not regions within them.

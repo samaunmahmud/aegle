@@ -9,8 +9,10 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -95,9 +97,12 @@ public final class SrReportBuilder {
     /** A number the model measured, already in a unit {@link SrCodes#units} can code. */
     public record Measurement(String name, double value, String unit) {}
 
+    /** One image the findings were drawn from, and the series it belongs to. */
+    public record ReferencedImage(String sopClassUid, String sopInstanceUid, String seriesInstanceUid) {}
+
     /** Everything the report needs that does not come from Aegle's own identity. */
     public record SrInput(String studyInstanceUid, String referencedSopClassUid,
-                          List<String> referencedSopInstanceUids, String modality, String accessionNumber,
+                          List<ReferencedImage> referencedImages, String modality, String accessionNumber,
                           LocalDate studyDate, String patientName, String patientId, LocalDate patientBirthDate,
                           String patientSex, String organizationName, String softwareVersion,
                           List<Finding> findings, List<Measurement> measurements, OffsetDateTime contentTime) {}
@@ -129,7 +134,13 @@ public final class SrReportBuilder {
         OffsetDateTime now = input.contentTime();
         List<Finding> findings = input.findings();
         boolean anyFindings = !findings.isEmpty();
-        boolean allReviewed = anyFindings && findings.stream().allMatch(Finding::reviewed);
+        List<DicomDataset> observers = verifyingObservers(findings, input);
+        // Verifying Observer Sequence is Type 1C: required, and non-empty, whenever the report is
+        // VERIFIED. A report that claimed to be signed while naming nobody is precisely the state
+        // this class exists to prevent, so the flag follows the observers rather than the other
+        // way round.
+        boolean allReviewed =
+                anyFindings && findings.stream().allMatch(Finding::reviewed) && !observers.isEmpty();
 
         DicomDataset sr = new DicomDataset();
         sr.put(Tags.SPECIFIC_CHARACTER_SET, "CS", "ISO_IR 192");
@@ -139,7 +150,10 @@ public final class SrReportBuilder {
         sr.put(Tags.CONTENT_DATE, "DA", DA.format(now));
         sr.put(Tags.STUDY_TIME, "TM", "");
         sr.put(Tags.CONTENT_TIME, "TM", TM.format(now));
-        sr.put(Tags.ACCESSION_NUMBER, "SH", input.accessionNumber());
+        // Aegle accepts accession numbers up to 64 characters; SH holds 16. Truncating is what a
+        // receiving system does with an over-long value anyway, and doing it here keeps the
+        // report conformant instead of leaving a reader to guess.
+        sr.put(Tags.ACCESSION_NUMBER, "SH", fit(input.accessionNumber(), 16));
         sr.put(Tags.MODALITY, "CS", "SR");
         sr.put(Tags.MANUFACTURER, "LO", MANUFACTURER);
         sr.put(Tags.REFERRING_PHYSICIAN_NAME, "PN", "");
@@ -149,11 +163,13 @@ public final class SrReportBuilder {
         sr.put(Tags.DEVICE_SERIAL_NUMBER, "LO", "");
         sr.put(Tags.SOFTWARE_VERSIONS, "LO", input.softwareVersion());
 
-        sr.put(Tags.PATIENT_NAME, "PN", input.patientName());
+        sr.put(Tags.PATIENT_NAME, "PN", fit(input.patientName(), 64));
         sr.put(Tags.PATIENT_ID, "LO", input.patientId());
         sr.put(Tags.PATIENT_BIRTH_DATE, "DA",
                 input.patientBirthDate() == null ? "" : DA.format(input.patientBirthDate()));
-        sr.put(Tags.PATIENT_SEX, "CS", input.patientSex() == null ? "" : input.patientSex());
+        // (0010,0040) has defined terms M, F, O and empty. Aegle also records U for unknown,
+        // which DICOM spells as an empty value, not as a letter of its own.
+        sr.put(Tags.PATIENT_SEX, "CS", patientSex(input.patientSex()));
 
         // The SR joins the study it describes, so it opens beside the images rather than alone.
         sr.put(Tags.STUDY_INSTANCE_UID, "UI", input.studyInstanceUid());
@@ -170,7 +186,7 @@ public final class SrReportBuilder {
         sr.put(Tags.VERIFICATION_FLAG, "CS", allReviewed ? "VERIFIED" : "UNVERIFIED");
         sr.put(Tags.PRELIMINARY_FLAG, "CS", allReviewed ? "FINAL" : "PRELIMINARY");
         if (allReviewed) {
-            sr.putSequence(Tags.VERIFYING_OBSERVER_SEQUENCE, verifyingObservers(findings, input));
+            sr.putSequence(Tags.VERIFYING_OBSERVER_SEQUENCE, observers);
         }
 
         sr.putItem(Tags.CONTENT_TEMPLATE_SEQUENCE, new DicomDataset()
@@ -188,7 +204,11 @@ public final class SrReportBuilder {
 
         // TID 1002/1004: the observer is a device, and this says which one.
         items.add(code(SrCodes.OBSERVER_TYPE, "HAS OBS CONTEXT", SrCodes.DEVICE));
-        items.add(uidref(SrCodes.DEVICE_OBSERVER_UID, "HAS OBS CONTEXT", sopInstanceUid));
+        // The device, not this report. A Device Observer UID has to be the same in every report
+        // the same software produces, or a receiver cannot group reports by what observed them;
+        // minting a fresh UID per export, or reusing the report's own SOP Instance UID, would
+        // name a different observer every time.
+        items.add(uidref(SrCodes.DEVICE_OBSERVER_UID, "HAS OBS CONTEXT", DicomUids.IMPLEMENTATION_CLASS_UID));
         items.add(text(SrCodes.DEVICE_OBSERVER_NAME, "HAS OBS CONTEXT", input.organizationName()));
         items.add(text(SrCodes.DEVICE_OBSERVER_MANUFACTURER, "HAS OBS CONTEXT", MANUFACTURER));
         items.add(text(SrCodes.DEVICE_OBSERVER_MODEL_NAME, "HAS OBS CONTEXT", "Aegle clinical decision support"));
@@ -202,8 +222,8 @@ public final class SrReportBuilder {
     /** TID 1600: the images the findings were drawn from. */
     private DicomDataset imageLibrary(SrInput input) {
         List<DicomDataset> group = new ArrayList<>();
-        for (String sop : input.referencedSopInstanceUids()) {
-            group.add(image(input.referencedSopClassUid(), sop));
+        for (ReferencedImage ref : input.referencedImages()) {
+            group.add(image(ref.sopClassUid(), ref.sopInstanceUid()));
         }
         DicomDataset library = container(SrCodes.IMAGE_LIBRARY, "CONTAINS", List.of());
         if (!group.isEmpty()) {
@@ -301,23 +321,41 @@ public final class SrReportBuilder {
         return observers;
     }
 
-    /** The instances this report was derived from, so a reader can retrieve them. */
+    /**
+     * The instances this report was derived from, grouped by series, so a reader can retrieve them.
+     *
+     * <p>Series Instance UID is Type 1 here: it must be present and it must be right. Images whose
+     * series is unknown — anything uploaded through the browser, and anything ingested before
+     * Aegle started keeping the series UID — are therefore left out of this sequence entirely
+     * rather than filed under a stand-in. They are still named in the Image Library above, which
+     * references instances directly and needs no series. An earlier version of this method put the
+     * *study* UID in the series field, which is well-formed enough that neither pydicom nor
+     * highdicom objected, and which would have sent a PACS looking for a series that never existed.
+     */
     private List<DicomDataset> evidence(SrInput input) {
-        if (input.referencedSopInstanceUids().isEmpty() || input.studyInstanceUid() == null) {
+        if (input.studyInstanceUid() == null) {
             return List.of();
         }
-        List<DicomDataset> refs = new ArrayList<>();
-        for (String sop : input.referencedSopInstanceUids()) {
-            refs.add(new DicomDataset()
-                    .put(Tags.REFERENCED_SOP_CLASS_UID, "UI", input.referencedSopClassUid())
-                    .put(Tags.REFERENCED_SOP_INSTANCE_UID, "UI", sop));
+        Map<String, List<DicomDataset>> bySeries = new LinkedHashMap<>();
+        for (ReferencedImage ref : input.referencedImages()) {
+            if (ref.seriesInstanceUid() == null || ref.seriesInstanceUid().isBlank()) {
+                continue;
+            }
+            bySeries.computeIfAbsent(ref.seriesInstanceUid(), key -> new ArrayList<>())
+                    .add(new DicomDataset()
+                            .put(Tags.REFERENCED_SOP_CLASS_UID, "UI", ref.sopClassUid())
+                            .put(Tags.REFERENCED_SOP_INSTANCE_UID, "UI", ref.sopInstanceUid()));
         }
-        DicomDataset series = new DicomDataset()
-                .put(Tags.SERIES_INSTANCE_UID, "UI", input.studyInstanceUid())
-                .putSequence(Tags.REFERENCED_SOP_SEQUENCE, refs);
+        if (bySeries.isEmpty()) {
+            return List.of();
+        }
+        List<DicomDataset> series = new ArrayList<>();
+        bySeries.forEach((uid, refs) -> series.add(new DicomDataset()
+                .put(Tags.SERIES_INSTANCE_UID, "UI", uid)
+                .putSequence(Tags.REFERENCED_SOP_SEQUENCE, refs)));
         return List.of(new DicomDataset()
                 .put(Tags.STUDY_INSTANCE_UID, "UI", input.studyInstanceUid())
-                .putItem(Tags.REFERENCED_SERIES_SEQUENCE, series));
+                .putSequence(Tags.REFERENCED_SERIES_SEQUENCE, series));
     }
 
     // ---- content item shapes -------------------------------------------------------------------
@@ -378,19 +416,34 @@ public final class SrReportBuilder {
      * fit rather than truncated, and a whole number loses its trailing ".0".
      */
     static String decimalString(double value) {
-        BigDecimal decimal = BigDecimal.valueOf(value).round(new MathContext(15, RoundingMode.HALF_UP));
-        decimal = decimal.stripTrailingZeros();
+        if (!Double.isFinite(value)) {
+            // A measurement can arrive as NaN or an infinity from a division the model did not
+            // guard. DS has no spelling for either, and BigDecimal throws on both, so the value
+            // is reported as absent rather than crashing the export.
+            return "";
+        }
+        BigDecimal decimal = BigDecimal.valueOf(value).round(new MathContext(15, RoundingMode.HALF_UP))
+                .stripTrailingZeros();
         if (decimal.scale() < 0) {
             decimal = decimal.setScale(0, RoundingMode.HALF_UP);
         }
-        String text = decimal.toPlainString();
-        int scale = decimal.scale();
-        while (text.length() > 16 && scale > 0) {
-            scale--;
-            text = decimal.setScale(scale, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        // Shed decimal places until it fits. Reading the scale back from `decimal` each time
+        // matters: setScale(0) above drives it to zero, so a scale captured before this loop
+        // makes the loop dead for exactly the large values that need it.
+        while (decimal.toPlainString().length() > MAX_DS && decimal.scale() > 0) {
+            decimal = decimal.setScale(decimal.scale() - 1, RoundingMode.HALF_UP).stripTrailingZeros();
         }
-        return text;
+        String text = decimal.toPlainString();
+        if (text.length() > MAX_DS) {
+            // A whole number too long to write, such as 1e16. DS allows an exponent, and here it
+            // is the only honest option left: the alternative is a silently wrong magnitude.
+            text = new java.text.DecimalFormat("0.#########E0").format(value);
+        }
+        return text.length() > MAX_DS ? text.substring(0, MAX_DS) : text;
     }
+
+    /** PS3.5 Table 6.2-1: a Decimal String holds 16 characters. */
+    private static final int MAX_DS = 16;
 
     /** A label in Aegle's own coding scheme. Part 3 reserves "99" prefixes for local schemes. */
     static Code localCode(String label) {
@@ -418,6 +471,16 @@ public final class SrReportBuilder {
     }
 
     private static final BigInteger UNSIGNED_64 = new BigInteger("ffffffffffffffff", 16);
+
+    /** Cuts a value down to what its value representation can hold. */
+    static String fit(String value, int max) {
+        return value == null || value.length() <= max ? value : value.substring(0, max);
+    }
+
+    /** DICOM has no "U": unknown sex is an absent value. */
+    static String patientSex(String sex) {
+        return sex == null || !List.of("M", "F", "O").contains(sex) ? "" : sex;
+    }
 
     /** CID 29 Acquisition Modality: DICOM's own vocabulary, so no SNOMED code is invented. */
     static Code procedure(String modality) {

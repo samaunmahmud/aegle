@@ -25,7 +25,7 @@ VerifiedBy: Okafor^Amara at 20261220093102+0000
 
 HAS CONCEPT MOD CODE (121049, DCM, "Language of Content Item and Descendants") = (en-GB, RFC5646, "English (United Kingdom)")
 HAS OBS CONTEXT CODE (121005, DCM, "Observer Type") = (121007, DCM, "Device")
-HAS OBS CONTEXT UIDREF (121012, DCM, "Device Observer UID") = 2.25.30000000000000000000000000000000001
+HAS OBS CONTEXT UIDREF (121012, DCM, "Device Observer UID") = 2.25.142291277082547597597222880693976829525
 HAS OBS CONTEXT TEXT (121013, DCM, "Device Observer Name") = 'St Jude Imaging Department'
 HAS OBS CONTEXT TEXT (121014, DCM, "Device Observer Manufacturer") = 'Aegle'
 HAS OBS CONTEXT TEXT (121015, DCM, "Device Observer Model Name") = 'Aegle clinical decision support'

@@ -1,14 +1,17 @@
 package com.aegle.dicomsr;
 
-import java.util.List;
-
 /**
  * The coded concepts this report uses, as (value, scheme, meaning) triples.
  *
- * <p>Every DCM code here was checked against the DICOM data dictionary rather than typed from a
- * reading of the specification: {@code tools/validate_dicom_sr.py} asserts that each one still
- * carries the meaning written beside it, using pydicom's code dictionary, which is generated from
- * Part 16. A code whose meaning drifts therefore fails CI instead of reaching a hospital.
+ * <p>Every code here was checked against the DICOM data dictionary rather than typed from a
+ * reading of the specification. {@code tools/validate_dicom_sr.py} holds the same list and asserts
+ * that each code still carries the meaning written beside it, using pydicom's code dictionary,
+ * which is generated from Part 16; a code whose meaning drifts fails CI instead of reaching a
+ * hospital. The two lists are maintained by hand, so a code added here belongs there too — the
+ * validator's own list is what CI actually checks.
+ *
+ * <p>{@link #ENGLISH_GB} is the one exception: RFC 5646 is not a scheme pydicom carries, so that
+ * code cannot be checked the same way.
  */
 public final class SrCodes {
 
@@ -86,12 +89,4 @@ public final class SrCodes {
         };
     }
 
-    /** Every DCM and UCUM code above, for the dictionary check in CI. */
-    public static List<Code> all() {
-        return List.of(IMAGING_MEASUREMENT_REPORT, LANGUAGE_OF_CONTENT, PROCEDURE_REPORTED, IMAGING_MEASUREMENTS,
-                MEASUREMENT_GROUP, IMAGE_LIBRARY, OBSERVER_TYPE, DEVICE, DEVICE_OBSERVER_UID, DEVICE_OBSERVER_NAME,
-                DEVICE_OBSERVER_MANUFACTURER, DEVICE_OBSERVER_MODEL_NAME, ALGORITHM_NAME, ALGORITHM_VERSION,
-                ALGORITHM_PARAMETERS, FINDING, CERTAINTY_OF_FINDING, TRACKING_IDENTIFIER, TRACKING_UNIQUE_IDENTIFIER,
-                PERCENT, NO_UNITS, SECOND, PRESENT, ABSENT);
-    }
 }

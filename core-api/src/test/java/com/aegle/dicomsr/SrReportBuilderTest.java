@@ -1,6 +1,7 @@
 package com.aegle.dicomsr;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.aegle.dicomsr.SrReportBuilder.Finding;
 import com.aegle.dicomsr.SrReportBuilder.Measurement;
@@ -32,6 +33,7 @@ class SrReportBuilderTest {
     private static final String WEIGHTS = "b6d1f0" + "a".repeat(58);
     private static final String STUDY_UID = "1.2.826.0.1.3680043.8.498.12345678901234567890";
     private static final String IMAGE_UID = "1.2.826.0.1.3680043.8.498.98765432109876543210";
+    private static final String SERIES_UID = "1.2.826.0.1.3680043.8.498.55555555555555555555";
     private static final String MR_IMAGE_STORAGE = "1.2.840.10008.5.1.4.1.1.4";
 
     /** A fixed UID sequence, so the same study encodes to the same bytes twice. */
@@ -57,7 +59,9 @@ class SrReportBuilderTest {
     }
 
     private static SrInput input(List<Finding> findings, List<Measurement> measurements) {
-        return new SrInput(STUDY_UID, MR_IMAGE_STORAGE, List.of(IMAGE_UID), "MR", "ACC-4411",
+        return new SrInput(STUDY_UID, MR_IMAGE_STORAGE,
+                List.of(new SrReportBuilder.ReferencedImage(MR_IMAGE_STORAGE, IMAGE_UID, SERIES_UID)),
+                "MR", "ACC-4411",
                 LocalDate.parse("2026-12-19"), "Rahman^Fatima", "MRN-77214", LocalDate.parse("1974-03-02"), "F",
                 "St Jude Imaging Department", "0.9.0", findings, measurements, EXPORTED);
     }
@@ -196,6 +200,92 @@ class SrReportBuilderTest {
         return child(group, concept).itemsOf(Tags.CONCEPT_CODE_SEQUENCE).get(0).text(Tags.CODE_VALUE);
     }
 
+    /** Series Instance UID is Type 1 in the evidence sequence: right, or not written at all. */
+    @Test
+    void imagesWithNoKnownSeriesAreLeftOutOfTheEvidenceSequence() {
+        DicomDataset known = new SrReportBuilder(fixedUids()).dataset(signed(), "2.25.1");
+        List<DicomDataset> evidence = known.itemsOf(Tags.CURRENT_REQUESTED_PROCEDURE_EVIDENCE_SEQUENCE);
+        assertThat(evidence).singleElement().satisfies(study -> {
+            assertThat(study.text(Tags.STUDY_INSTANCE_UID)).isEqualTo(STUDY_UID);
+            assertThat(study.itemsOf(Tags.REFERENCED_SERIES_SEQUENCE)).singleElement().satisfies(series ->
+                    assertThat(series.text(Tags.SERIES_INSTANCE_UID)).isEqualTo(SERIES_UID)
+                            .isNotEqualTo(STUDY_UID));
+        });
+
+        // An uploaded image has no series, so the sequence is omitted rather than filled in.
+        var unknown = new SrInput(STUDY_UID, MR_IMAGE_STORAGE,
+                List.of(new SrReportBuilder.ReferencedImage(MR_IMAGE_STORAGE, IMAGE_UID, null)),
+                "MR", "ACC-4411", LocalDate.parse("2026-12-19"), "Rahman^Fatima", "MRN-77214",
+                LocalDate.parse("1974-03-02"), "F", "St Jude Imaging Department", "0.9.0",
+                List.of(glioma("ACCEPT", null)), List.of(), EXPORTED);
+        DicomDataset without = new SrReportBuilder(fixedUids()).dataset(unknown, "2.25.1");
+        assertThat(without.itemsOf(Tags.CURRENT_REQUESTED_PROCEDURE_EVIDENCE_SEQUENCE)).isEmpty();
+        // ...but the image is still named in the Image Library, which needs no series.
+        assertThat(new String(without.encode(), java.nio.charset.StandardCharsets.UTF_8)).contains(IMAGE_UID);
+    }
+
+    /** The observer is the software, so the UID is the same in every report it writes. */
+    @Test
+    void theDeviceObserverUidIdentifiesTheSoftwareNotTheReport() {
+        DicomDataset first = new SrReportBuilder(fixedUids()).dataset(signed(), "2.25.111");
+        DicomDataset second = new SrReportBuilder(fixedUids()).dataset(signed(), "2.25.222");
+        assertThat(observerUid(first)).isEqualTo(observerUid(second))
+                .isEqualTo(DicomUids.IMPLEMENTATION_CLASS_UID)
+                .isNotEqualTo("2.25.111");
+    }
+
+    private static String observerUid(DicomDataset dataset) {
+        return dataset.itemsOf(Tags.CONTENT_SEQUENCE).stream()
+                .filter(item -> "121012".equals(conceptOf(item)))
+                .findFirst().orElseThrow().text(Tags.UID);
+    }
+
+    /** A report must never claim to be signed while naming nobody who signed it. */
+    @Test
+    void aReviewedFindingWithNoNamedReviewerDoesNotProduceAVerifiedReport() {
+        var anonymous = new Finding(id("000000000201").toString(), "Glioma", 0.9412, "CRITICAL",
+                "brain-mri-tumour", "1.3.0", WEIGHTS, "ACCEPT", null, "  ", REVIEWED);
+        DicomDataset dataset = new SrReportBuilder(fixedUids())
+                .dataset(input(List.of(anonymous), List.of()), "2.25.1");
+        assertThat(dataset.has(Tags.VERIFYING_OBSERVER_SEQUENCE)).isFalse();
+        assertThat(flag(dataset, Tags.VERIFICATION_FLAG)).isEqualTo("UNVERIFIED");
+        assertThat(flag(dataset, Tags.PRELIMINARY_FLAG)).isEqualTo("PRELIMINARY");
+    }
+
+    /** Aegle records U for unknown sex; DICOM spells that as an empty value. */
+    @Test
+    void unknownPatientSexIsWrittenAsAnEmptyValue() {
+        assertThat(SrReportBuilder.patientSex("U")).isEmpty();
+        assertThat(SrReportBuilder.patientSex(null)).isEmpty();
+        assertThat(SrReportBuilder.patientSex("banana")).isEmpty();
+        assertThat(SrReportBuilder.patientSex("F")).isEqualTo("F");
+    }
+
+    /** Aegle accepts longer values than DICOM does, so they are cut rather than left to corrupt. */
+    @Test
+    void valuesTooLongForTheirValueRepresentationAreCutToFit() {
+        assertThat(SrReportBuilder.fit("A".repeat(64), 16)).hasSize(16);
+        assertThat(SrReportBuilder.fit("ACC-4411", 16)).isEqualTo("ACC-4411");
+        assertThat(SrReportBuilder.fit(null, 16)).isNull();
+
+        // A 64-character accession number and a 200-character name are both inside what the
+        // upload API allows, and both must still produce a conformant report.
+        var long_ = new SrInput(STUDY_UID, MR_IMAGE_STORAGE, List.of(), "MR", "A".repeat(64),
+                LocalDate.parse("2026-12-19"), "N".repeat(200), "MRN-77214", LocalDate.parse("1974-03-02"),
+                "F", "St Jude Imaging Department", "0.9.0", List.of(glioma("ACCEPT", null)), List.of(), EXPORTED);
+        DicomDataset dataset = new SrReportBuilder(fixedUids()).dataset(long_, "2.25.1");
+        assertThat(dataset.text(Tags.ACCESSION_NUMBER)).hasSize(16);
+        assertThat(dataset.text(Tags.PATIENT_NAME)).hasSize(64);
+    }
+
+    /** An over-long value is a bug in the caller, and must not be written quietly. */
+    @Test
+    void theWriterRefusesAValueThatOverrunsItsValueRepresentation() {
+        assertThatThrownBy(() -> new DicomDataset().put(Tags.ACCESSION_NUMBER, "SH", "A".repeat(17)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("SH").hasMessageContaining("16");
+    }
+
     @Test
     void trackingUidIsStableForAPrediction() {
         String first = SrReportBuilder.trackingUid(id("000000000201").toString());
@@ -212,7 +302,12 @@ class SrReportBuilderTest {
         assertThat(SrReportBuilder.decimalString(2)).isEqualTo("2");
         assertThat(SrReportBuilder.decimalString(-0.5)).isEqualTo("-0.5");
         assertThat(SrReportBuilder.decimalString(0)).isEqualTo("0");
-        for (double value : new double[] {1e-12, 1.0 / 3.0, 123456789.123456789, -1.0 / 7.0, 1e15, 0.1 + 0.2}) {
+        // A measurement is a double from Postgres: it can be enormous, or not a number at all.
+        assertThat(SrReportBuilder.decimalString(Double.NaN)).isEmpty();
+        assertThat(SrReportBuilder.decimalString(Double.POSITIVE_INFINITY)).isEmpty();
+        assertThat(SrReportBuilder.decimalString(Double.NEGATIVE_INFINITY)).isEmpty();
+        for (double value : new double[] {1e-12, 1.0 / 3.0, 123456789.123456789, -1.0 / 7.0, 1e15, 1e16,
+                -1e16, 1.234e20, Double.MAX_VALUE, Double.MIN_VALUE, 0.1 + 0.2}) {
             String text = SrReportBuilder.decimalString(value);
             assertThat(text).as("%s", text).hasSizeLessThanOrEqualTo(16).doesNotContain("E").doesNotContain("e");
         }

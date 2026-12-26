@@ -27,11 +27,13 @@ class DicomSrExportTest extends IntegrationTestBase {
 
     private static final String COMPREHENSIVE_3D_SR = "1.2.840.10008.5.1.4.1.1.88.34";
 
-    private byte[] export(RequestPostProcessor user, UUID study, boolean verified) throws Exception {
+    private byte[] export(RequestPostProcessor user, UUID study, boolean verified, String findings)
+            throws Exception {
         return mvc.perform(get("/api/studies/{id}/dicom-sr", study).with(user))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/dicom"))
                 .andExpect(header().string("X-Aegle-SR-Verified", Boolean.toString(verified)))
+                .andExpect(header().string("X-Aegle-SR-Findings", findings))
                 .andReturn().getResponse().getContentAsByteArray();
     }
 
@@ -43,6 +45,36 @@ class DicomSrExportTest extends IntegrationTestBase {
 
     private static boolean contains(byte[] dicom, String text) {
         return new String(dicom, StandardCharsets.UTF_8).contains(text);
+    }
+
+    /**
+     * Reads one of the three CS flags out of the encoded data set.
+     *
+     * <p>Explicit VR Little Endian: tag, then the two VR bytes, then a 16-bit length, then the
+     * value. Searching for the tag bytes is enough here — these three tags appear once each.
+     */
+    private static String flagValue(byte[] dicom, String keyword) {
+        int tag = switch (keyword) {
+            case "CompletionFlag" -> 0x0040A491;
+            case "VerificationFlag" -> 0x0040A493;
+            case "PreliminaryFlag" -> 0x0040A496;
+            default -> throw new IllegalArgumentException(keyword);
+        };
+        byte[] needle = {
+                (byte) ((tag >>> 16) & 0xFF), (byte) (tag >>> 24),
+                (byte) (tag & 0xFF), (byte) ((tag >>> 8) & 0xFF), 'C', 'S'};
+        for (int i = 0; i + needle.length + 2 <= dicom.length; i++) {
+            boolean hit = true;
+            for (int j = 0; j < needle.length && hit; j++) {
+                hit = dicom[i + j] == needle[j];
+            }
+            if (hit) {
+                int at = i + needle.length;
+                int length = (dicom[at] & 0xFF) | ((dicom[at + 1] & 0xFF) << 8);
+                return new String(dicom, at + 2, length, StandardCharsets.US_ASCII).strip();
+            }
+        }
+        throw new AssertionError(keyword + " is not in the report");
     }
 
     private void reviewEveryFinding(RequestPostProcessor user, UUID study, String json) throws Exception {
@@ -60,13 +92,17 @@ class DicomSrExportTest extends IntegrationTestBase {
         UUID study = upload(user, "SR-1", 85);
         worker.runOnce(org);
 
-        byte[] dicom = export(user, study, false);
+        byte[] dicom = export(user, study, false, "2/0");
 
         assertIsPart10(dicom);
         assertThat(contains(dicom, COMPREHENSIVE_3D_SR)).isTrue();
         assertThat(contains(dicom, "PRELIMINARY")).isTrue();
-        assertThat(contains(dicom, "UNVERIFIED")).isTrue();
-        assertThat(contains(dicom, "VERIFIED\u0000")).isFalse();
+        // "UNVERIFIED" contains "VERIFIED", so a substring search cannot tell them apart: read
+        // the Verification Flag element itself. (An earlier version of this test looked for
+        // "VERIFIED\u0000", which no report ever contains -- both values are even-length, so CS
+        // is never padded, and the assertion could not fail.)
+        assertThat(flagValue(dicom, "VerificationFlag")).isEqualTo("UNVERIFIED");
+        assertThat(flagValue(dicom, "CompletionFlag")).isEqualTo("PARTIAL");
         // The template a receiving system dispatches on.
         assertThat(contains(dicom, "DCMR")).isTrue();
         assertThat(contains(dicom, "1500")).isTrue();
@@ -82,11 +118,12 @@ class DicomSrExportTest extends IntegrationTestBase {
         worker.runOnce(org);
         reviewEveryFinding(user, study, "{\"decision\":\"ACCEPT\",\"comment\":\"Agreed\"}");
 
-        byte[] dicom = export(user, study, true);
+        byte[] dicom = export(user, study, true, "2/2");
 
         assertIsPart10(dicom);
-        assertThat(contains(dicom, "COMPLETE")).isTrue();
-        assertThat(contains(dicom, "PRELIMINARY")).isFalse();
+        assertThat(flagValue(dicom, "VerificationFlag")).isEqualTo("VERIFIED");
+        assertThat(flagValue(dicom, "CompletionFlag")).isEqualTo("COMPLETE");
+        assertThat(flagValue(dicom, "PreliminaryFlag")).isEqualTo("FINAL");
         assertThat(contains(dicom, "rad-" + org)).isTrue();   // the verifying observer
     }
 
@@ -99,7 +136,7 @@ class DicomSrExportTest extends IntegrationTestBase {
         reviewEveryFinding(user, study,
                 "{\"decision\":\"MODIFY\",\"finalLabel\":\"Lobar consolidation\"}");
 
-        byte[] dicom = export(user, study, true);
+        byte[] dicom = export(user, study, true, "2/2");
 
         assertThat(contains(dicom, "Lobar consolidation")).isTrue();
         assertThat(contains(dicom, "lobar_consolidat")).isTrue();   // the 16-character code value
@@ -118,7 +155,7 @@ class DicomSrExportTest extends IntegrationTestBase {
         worker.runOnce(org);
         reviewEveryFinding(user, study, "{\"decision\":\"REJECT\",\"comment\":\"Artefact\"}");
 
-        byte[] dicom = export(user, study, true);
+        byte[] dicom = export(user, study, true, "2/2");
 
         assertThat(contains(dicom, "272519000")).isTrue();   // (272519000, SCT, "Absent")
         assertThat(contains(dicom, "52101004")).isFalse();   // and not Present
@@ -129,7 +166,7 @@ class DicomSrExportTest extends IntegrationTestBase {
         var user = radiologist();
         UUID study = upload(user, "SR-5", 70);
         worker.runOnce(org);
-        export(user, study, false);
+        export(user, study, false, "2/0");
 
         Integer exports = owner.queryForObject(
                 "SELECT count(*) FROM audit_log WHERE org_id = ? AND action = 'DICOM_SR_EXPORTED' AND entity_id = ?",

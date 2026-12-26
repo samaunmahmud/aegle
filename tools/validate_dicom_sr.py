@@ -128,6 +128,22 @@ def check_file(path: Path) -> list[str]:
         if not signed and ds.get("VerifyingObserverSequence"):
             problems.append(f"{path}: unverified but names a verifying observer")
 
+    # Two UIDs that are well-formed whichever value they hold, so no parser will question them.
+    # Both were wrong in an earlier revision and neither pydicom nor highdicom noticed.
+    for evidence in ds.get("CurrentRequestedProcedureEvidenceSequence", []):
+        for series in evidence.get("ReferencedSeriesSequence", []):
+            if series.SeriesInstanceUID == evidence.StudyInstanceUID:
+                problems.append(
+                    f"{path}: the evidence sequence gives the study UID as a series UID"
+                )
+    for item in ds.ContentSequence:
+        name = item.ConceptNameCodeSequence[0]
+        if name.CodeValue == "121012" and item.UID == ds.SOPInstanceUID:
+            problems.append(
+                f"{path}: Device Observer UID is this report's own SOP Instance UID, so it "
+                f"identifies the report rather than the software that wrote it"
+            )
+
     # highdicom matches the tree against the templates, not just the bytes.
     try:
         sr = hd.sr.srread(str(path))
