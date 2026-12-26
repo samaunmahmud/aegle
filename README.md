@@ -104,9 +104,10 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 | **Best results** | malaria cells **AUC 0.997**, colonoscopy **0.995**, colorectal tissue **0.994**, brain MRI tumour type **0.992**, chest X-ray **0.974** |
 | **Honesty checks** | every image model is compared with a "shortcut" model that sees only image size and colour; **2 models were withdrawn** after failing their checks |
 | **Speed** | a study goes from upload to AI finding on the worklist in **a few seconds** on a laptop CPU |
-| **Tests** | **88 backend** (JUnit with a real Postgres in Testcontainers), **40 inference** (pytest), **45 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
+| **Tests** | **109 backend** (JUnit with a real Postgres in Testcontainers), **40 inference** (pytest), **50 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
 | **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 8 database migrations |
 | **Security** | TLS on every connection, mutual TLS for DICOM, row-level security per hospital, encrypted patient identifiers, a hash-chained audit log, rate limits and a strict Content Security Policy |
+| **After release** | a drift sentinel over the clinicians' own verdicts: a **Bernoulli CUSUM** tuned to catch a ten-point fall in agreement after about 97 reviews while crying wolf about once every 2,100, with **Wilson score intervals** on every rate and a breakdown by modality, body part, patient sex and acquisition route |
 | **Interoperability** | signed reports leave as **HL7 FHIR R4** (DiagnosticReport, Observation, ImagingStudy, Device, Provenance), checked in CI against the published structure definitions |
 
 ---
@@ -254,6 +255,8 @@ Every model's held-out results, training data and licence, intended use and know
 Each card opens the evidence as charts: a confusion matrix you can hover, sensitivity and precision per class, and the model against the "shortcut" baseline. Weaknesses are shown, not hidden: the skin model, for example, misses about a third of melanomas.
 
 ![Performance charts for the retinopathy model: confusion matrix, per-class sensitivity and precision, and the shortcut baseline](docs/screenshots/model-performance.webp)
+
+Those are the figures from before release. Below them, each card carries the only thing on the page that can say the model has changed *since*: how often the clinicians here have accepted its findings, with the interval round it, split by modality, body part, patient sex and how the study arrived — and a drift sentinel that signals when agreement falls away from the rate the version was approved at. The limit is tuned so that a model holding its rate cries wolf about once every 2,100 reviews while a ten-point drop is caught after about 97; [docs/monitoring.md](docs/monitoring.md) shows the working. Agreement is not accuracy, and the panel says so where it cannot be missed: the clinician has already seen what the model said, so a fall is a reason to go and look, not a measurement of harm.
 
 ### 11. Command palette
 
@@ -547,7 +550,7 @@ Per transaction the API sets the tenant with `SET LOCAL app.current_org_id = '<u
 GitHub Actions runs all three suites on every push and pull request.
 
 ```bash
-cd core-api && mvn test                                 # 88 tests; real Postgres via Testcontainers (needs Docker)
+cd core-api && mvn test                                # 109 tests; real Postgres via Testcontainers (needs Docker)
 cd inference-service && .venv/bin/python -m pytest -q  # 40 tests; builds small models, no weights needed
 cd frontend && npm run lint && npm test && npm run build   # 45 tests
 python tools/validate_fhir_examples.py docs/fhir            # the FHIR examples against the spec
