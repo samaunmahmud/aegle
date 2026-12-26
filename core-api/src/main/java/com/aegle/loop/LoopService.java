@@ -178,6 +178,9 @@ public class LoopService {
                               JOIN predictions p ON p.id = l.prediction_id
                               LEFT JOIN users u ON u.id = l.acknowledged_by_id
                              WHERE l.sent_at > :since
+                               -- That a loop exists at all says the model found something, so one for a
+                               -- study still to be read blind waits. Its clock does not.
+                               AND NOT aegle_answer_withheld(j.study_id)
                              ORDER BY l.sent_at DESC""")
                     .param("since", OffsetDateTime.now().minusDays(days))
                     .query((rs, i) -> new Row(

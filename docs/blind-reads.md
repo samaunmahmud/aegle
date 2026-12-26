@@ -44,6 +44,11 @@ A list of fields to remember is exactly what gets forgotten when the next endpoi
 main test does not check a list. It makes two studies that differ only in what the model said, fetches
 what a clinician can fetch about each, and fails if they differ at all.
 
+The critical-finding board is the one place a study disappears from rather than being masked, because
+being on it at all says the model found something. It returns once the study is read, with its clock
+having run the whole time. Meanwhile the worklist still shows the study, in its place, and says when
+it is past due.
+
 **What still leaks.** The study's place in the list, because moving an urgent case to hide it would be
 dangerous. Whether it is past due. The department totals, which still count it as urgent if it is. And
 an administrator or auditor can read the finding in the audit log.
