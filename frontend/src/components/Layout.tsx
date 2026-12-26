@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { clinicalDay, clock } from "../format";
 import { CommandPalette } from "./CommandPalette";
+import { LiveProvider } from "../live/LiveContext";
 import { CriticalBell, DepartmentSummaryProvider } from "./DepartmentSummary";
 import { setTheme, useTheme } from "../theme";
 import { Avatar } from "./Avatar";
@@ -113,98 +114,100 @@ export function Layout() {
   }, []);
 
   return (
-    <DepartmentSummaryProvider enabled={clinician}>
-    <div className="app-shell">
-      <header className="appbar">
-        <div className="appbar-brand">
-          <Icon.Logo />
-          <div>
-            <div className="brand-name">Aegle</div>
-            <div className="brand-sub">Clinical Imaging</div>
-          </div>
-        </div>
-        <div className="appbar-site">
-          <div className="site-name">{organisation ?? "—"}</div>
-          <div className="site-dept">Imaging &amp; Diagnostics</div>
-        </div>
-        {clinician && <PatientSearch />}
-        <button
-          type="button"
-          className="cmdk-button"
-          onClick={() => window.dispatchEvent(new Event("aegle:command-palette"))}
-          title="Command palette"
-        >
-          <Icon.Command /> <kbd>⌘K</kbd>
-        </button>
-        <div className="appbar-spacer" />
-        <span
-          className="env-chip"
-          title="AI output is decision support only. Not a medical device; not for clinical use."
-        >
-          Research prototype
-        </span>
-        <ThemeToggle />
-        {clinician && <CriticalBell />}
-        <Clock />
-        <div className="appbar-user">
-          <Avatar name={name} avatar={me?.avatar} size={34} ring />
-          <div className="who">
-            <div className="who-name">{name}</div>
-            <div className="who-role" title={me?.jobTitle ?? undefined}>
-              {me?.jobTitle ?? (role ? ROLE_TITLE[role] : roles.join(", ").toLowerCase())}
+    <LiveProvider enabled={clinician}>
+      <DepartmentSummaryProvider enabled={clinician}>
+      <div className="app-shell">
+        <header className="appbar">
+          <div className="appbar-brand">
+            <Icon.Logo />
+            <div>
+              <div className="brand-name">Aegle</div>
+              <div className="brand-sub">Clinical Imaging</div>
             </div>
           </div>
-          <button className="icon-button" onClick={logout} title="Sign out" aria-label="Sign out">
-            <Icon.SignOut />
-          </button>
-        </div>
-      </header>
-
-      <nav className="tabbar" aria-label="Main navigation">
-        {clinician && (
-          <>
-            <NavLink to="/overview" className={navClass}>
-              <Icon.Overview /> Department
-            </NavLink>
-            <NavLink to="/worklist" className={navClass}>
-              <Icon.Worklist /> Reporting worklist
-            </NavLink>
-            <NavLink to="/upload" className={navClass}>
-              <Icon.Upload /> New study
-            </NavLink>
-          </>
-        )}
-        <NavLink to="/models" className={navClass}>
-          <Icon.Models /> AI models
-        </NavLink>
-        {canAudit && (
-          <NavLink to="/audit" className={navClass}>
-            <Icon.Audit /> Audit log
-          </NavLink>
-        )}
-        {isAdmin && (
-          <NavLink to="/admin/dicom" className={navClass}>
-            <Icon.Network /> DICOM senders
-          </NavLink>
-        )}
-      </nav>
-
-      <div className={`workspace${clinician ? " with-dock" : ""}`}>
-      <div className="main">
-        <main className="content">
-          <div key={location.pathname} className="page-enter">
-            <Outlet />
+          <div className="appbar-site">
+            <div className="site-name">{organisation ?? "—"}</div>
+            <div className="site-dept">Imaging &amp; Diagnostics</div>
           </div>
-        </main>
-        <footer className="footer">
-          <span>Aegle suggests; the clinician decides. Every AI finding is reviewed and signed by a qualified clinician.</span>
-          <span>All access is audited.</span>
-        </footer>
+          {clinician && <PatientSearch />}
+          <button
+            type="button"
+            className="cmdk-button"
+            onClick={() => window.dispatchEvent(new Event("aegle:command-palette"))}
+            title="Command palette"
+          >
+            <Icon.Command /> <kbd>⌘K</kbd>
+          </button>
+          <div className="appbar-spacer" />
+          <span
+            className="env-chip"
+            title="AI output is decision support only. Not a medical device; not for clinical use."
+          >
+            Research prototype
+          </span>
+          <ThemeToggle />
+          {clinician && <CriticalBell />}
+          <Clock />
+          <div className="appbar-user">
+            <Avatar name={name} avatar={me?.avatar} size={34} ring />
+            <div className="who">
+              <div className="who-name">{name}</div>
+              <div className="who-role" title={me?.jobTitle ?? undefined}>
+                {me?.jobTitle ?? (role ? ROLE_TITLE[role] : roles.join(", ").toLowerCase())}
+              </div>
+            </div>
+            <button className="icon-button" onClick={logout} title="Sign out" aria-label="Sign out">
+              <Icon.SignOut />
+            </button>
+          </div>
+        </header>
+
+        <nav className="tabbar" aria-label="Main navigation">
+          {clinician && (
+            <>
+              <NavLink to="/overview" className={navClass}>
+                <Icon.Overview /> Department
+              </NavLink>
+              <NavLink to="/worklist" className={navClass}>
+                <Icon.Worklist /> Reporting worklist
+              </NavLink>
+              <NavLink to="/upload" className={navClass}>
+                <Icon.Upload /> New study
+              </NavLink>
+            </>
+          )}
+          <NavLink to="/models" className={navClass}>
+            <Icon.Models /> AI models
+          </NavLink>
+          {canAudit && (
+            <NavLink to="/audit" className={navClass}>
+              <Icon.Audit /> Audit log
+            </NavLink>
+          )}
+          {isAdmin && (
+            <NavLink to="/admin/dicom" className={navClass}>
+              <Icon.Network /> DICOM senders
+            </NavLink>
+          )}
+        </nav>
+
+        <div className={`workspace${clinician ? " with-dock" : ""}`}>
+        <div className="main">
+          <main className="content">
+            <div key={location.pathname} className="page-enter">
+              <Outlet />
+            </div>
+          </main>
+          <footer className="footer">
+            <span>Aegle suggests; the clinician decides. Every AI finding is reviewed and signed by a qualified clinician.</span>
+            <span>All access is audited.</span>
+          </footer>
+        </div>
+        {clinician && <ConsultDock me={me} />}
+        </div>
+        <CommandPalette />
       </div>
-      {clinician && <ConsultDock me={me} />}
-      </div>
-      <CommandPalette />
-    </div>
-    </DepartmentSummaryProvider>
+      </DepartmentSummaryProvider>
+    </LiveProvider>
   );
 }

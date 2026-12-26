@@ -3,6 +3,8 @@ package com.aegle.review;
 import com.aegle.audit.AuditService;
 import com.aegle.security.Actor;
 import com.aegle.security.ClinicianOnly;
+import com.aegle.notify.NotificationEvent;
+import com.aegle.notify.NotificationService;
 import com.aegle.security.CurrentUserService;
 import com.aegle.tenant.TenantTx;
 import com.aegle.web.BadRequestException;
@@ -32,10 +34,13 @@ public class ReviewController {
 
     private final JdbcClient jdbc;
     private final TenantTx tenantTx;
+    private final NotificationService notifications;
     private final CurrentUserService users;
     private final AuditService audit;
 
-    public ReviewController(JdbcClient jdbc, TenantTx tenantTx, CurrentUserService users, AuditService audit) {
+    public ReviewController(JdbcClient jdbc, TenantTx tenantTx, CurrentUserService users, AuditService audit,
+                            NotificationService notifications) {
+        this.notifications = notifications;
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
         this.users = users;
@@ -70,6 +75,10 @@ public class ReviewController {
 
             audit.record(actor.orgId(), actor.userId(), "PREDICTION_REVIEWED", "prediction", predictionId.toString(),
                     Map.of("decision", req.decision().name(), "studyId", studyId.toString()));
+            // Everyone else's worklist loses this case the moment it is signed, so no two
+            // clinicians start reading the same study.
+            notifications.publish(actor.orgId(), NotificationEvent.TOPIC_STUDY_REVIEWED, "ImagingStudy", studyId,
+                    Map.of("decision", req.decision().name(), "reviewerId", actor.userId().toString()));
             return Map.of("reviewId", reviewId, "studyId", studyId, "decision", req.decision().name());
         });
     }

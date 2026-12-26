@@ -3,6 +3,8 @@ package com.aegle.consult;
 import com.aegle.audit.AuditService;
 import com.aegle.security.Actor;
 import com.aegle.security.ClinicianOnly;
+import com.aegle.notify.NotificationEvent;
+import com.aegle.notify.NotificationService;
 import com.aegle.security.CurrentUserService;
 import com.aegle.study.Specialties;
 import com.aegle.tenant.TenantTx;
@@ -92,8 +94,11 @@ public class ConsultController {
     private final TenantTx tenantTx;
     private final CurrentUserService users;
     private final AuditService audit;
+    private final NotificationService notifications;
 
-    public ConsultController(JdbcClient jdbc, TenantTx tenantTx, CurrentUserService users, AuditService audit) {
+    public ConsultController(JdbcClient jdbc, TenantTx tenantTx, CurrentUserService users, AuditService audit,
+                             NotificationService notifications) {
+        this.notifications = notifications;
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
         this.users = users;
@@ -275,6 +280,10 @@ public class ConsultController {
                 .param("body", body.strip()).query(UUID.class).single();
         jdbc.sql("UPDATE consult_threads SET last_message_at = now() WHERE id = :id").param("id", threadId).update();
         markRead(actor, threadId);
+        // Both opening a consult and replying to one come through here, so both notify. The
+        // author is named so a client can skip its own message instead of flashing it twice.
+        notifications.publish(actor.orgId(), NotificationEvent.TOPIC_CONSULT_MESSAGE, "Communication", id,
+                Map.of("threadId", threadId.toString(), "authorId", actor.userId().toString()));
         return id;
     }
 

@@ -2,6 +2,9 @@ package com.aegle.inference;
 
 import com.aegle.audit.AuditService;
 import com.aegle.config.AegleProperties;
+import com.aegle.notify.EventStream;
+import com.aegle.notify.NotificationEvent;
+import com.aegle.notify.NotificationService;
 import com.aegle.storage.ObjectStore;
 import com.aegle.tenant.TenantTx;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -48,17 +51,20 @@ public class InferenceWorker {
     private final ObjectStore store;
     private final TriagePolicy triage;
     private final AuditService audit;
+    private final NotificationService notifications;
     private final ObjectMapper json;
     private final AegleProperties.Worker cfg;
 
     public InferenceWorker(JdbcClient jdbc, TenantTx tenantTx, InferenceClient inference, ObjectStore store,
-                           TriagePolicy triage, AuditService audit, ObjectMapper json, AegleProperties props) {
+                           TriagePolicy triage, AuditService audit, NotificationService notifications,
+                           ObjectMapper json, AegleProperties props) {
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
         this.inference = inference;
         this.store = store;
         this.triage = triage;
         this.audit = audit;
+        this.notifications = notifications;
         this.json = json;
         this.cfg = props.worker();
     }
@@ -228,6 +234,12 @@ public class InferenceWorker {
             refreshStudyStatus(job.studyId());
             audit.record(orgId, null, "INFERENCE_COMPLETED", "study", job.studyId().toString(),
                     Map.of("jobId", job.id().toString(), "topLabel", result.predictions().get(0).label()));
+            // Published in the same transaction as the finding it announces: if the insert
+            // above rolls back, so does the notification, and no one is told about a result
+            // that does not exist.
+            notifications.publish(orgId, NotificationEvent.TOPIC_STUDY_TRIAGED, "ImagingStudy", job.studyId(),
+                    EventStream.triageContext(specialtyOf(job.studyId()),
+                            triage.urgencyOf(result.predictions().get(0).label()).name(), score.priority()));
         });
     }
 
@@ -252,8 +264,17 @@ public class InferenceWorker {
             if (giveUp) {
                 audit.record(orgId, null, "INFERENCE_FAILED", "study", job.studyId().toString(),
                         Map.of("jobId", job.id().toString(), "attempts", job.attempts()));
+                notifications.publish(orgId, NotificationEvent.TOPIC_STUDY_FAILED, "ImagingStudy", job.studyId(),
+                        Map.of("specialty", specialtyOf(job.studyId()), "attempts", job.attempts()));
             }
         });
+    }
+
+    /** The specialty the worklist files this study under, for routing the notification. */
+    private String specialtyOf(UUID studyId) {
+        String specialty = jdbc.sql("SELECT aegle_specialty(modality, body_part) FROM studies WHERE id = :id")
+                .param("id", studyId).query(String.class).optional().orElse(null);
+        return specialty == null ? "" : specialty;
     }
 
     /** Derives the study's status from its jobs. A reviewed study is never moved back. */
