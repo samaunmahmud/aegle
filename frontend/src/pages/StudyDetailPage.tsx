@@ -7,6 +7,7 @@ import { AiTag, PriorityTag, StatusBadge } from "../components/Badges";
 import { askColleague } from "../components/ConsultDock";
 import { Icon, SpecialtyIcon } from "../components/Icons";
 import { ImageViewer } from "../components/ImageViewer";
+import { RecordSystemExport } from "../components/RecordSystemExport";
 import { PipelineSteps } from "../components/PipelineSteps";
 import { PriorityBreakdown } from "../components/PriorityExplain";
 import { formatValue, MEASUREMENTS, MeasurementTrend, measurementTitle } from "../components/MeasurementTrend";
@@ -303,6 +304,8 @@ export function StudyDetailPage() {
               ))}
             </section>
           )}
+
+          <RecordSystemExport detail={detail} />
 
           <ArchiveExport studyId={detail.study.id} predictions={detail.predictions} reviews={detail.reviews} />
 

@@ -39,6 +39,19 @@ jobs:
       # Tests build their own small models in temporary directories; no weights needed.
       - run: python -m pytest -q
 
+  # The two bundles in docs/fhir are what the exporter must produce (a core-api test compares them
+  # against its output). Here they are checked against the published FHIR structure definitions, so a
+  # hand-built resource cannot drift away from the specification unnoticed.
+  fhir-examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "fhir.resources==8.4.0"
+      - run: python tools/validate_fhir_examples.py docs/fhir
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

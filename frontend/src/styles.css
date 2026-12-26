@@ -2070,6 +2070,27 @@ textarea {
   color: var(--rr-muted);
 }
 
+/* Send to the record system: the state of the report is the first thing to read. */
+.export-final,
+.export-preliminary {
+  margin: 0.4rem 0.75rem 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-left: 3px solid;
+  border-radius: var(--radius);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.export-final {
+  border-left-color: var(--routine-line);
+  background: rgba(58, 163, 90, 0.12);
+}
+
+.export-preliminary {
+  border-left-color: var(--urgent);
+  background: rgba(176, 94, 12, 0.14);
+}
+
 .finding-card {
   margin: 0.75rem;
   padding: 0.8rem 0.9rem;
@@ -4805,6 +4826,341 @@ a.consult-study:hover {
   .filter-strip {
     flex-wrap: wrap;
   }
+}
+
+/* ---------------------------------------------------- live model agreement
+   The one part of the model card that can say the model has changed since it
+   was approved. The state colours reuse the triage palette so that "stop" here
+   reads the same as "critical" on the worklist. */
+.live-agreement {
+  border-top: 1px solid var(--border);
+  padding: 0.9rem 1rem 1rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.live-agreement-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--neutral);
+  background: var(--neutral-bg);
+  color: var(--text);
+}
+
+.live-agreement-head h4 {
+  margin: 0 0 0.15rem;
+  font-size: 0.9rem;
+}
+
+.live-agreement-head p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.live-agreement-head svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.1rem;
+}
+
+.live-agreement-head.state-steady {
+  border-left-color: var(--routine-line);
+  background: var(--routine-bg);
+}
+
+.live-agreement-head.state-watch {
+  border-left-color: var(--urgent-line);
+  background: var(--urgent-bg);
+}
+
+.live-agreement-head.state-alert {
+  border-left-color: var(--critical);
+  background: var(--critical-bg);
+}
+
+.live-agreement-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin: 0;
+}
+
+.live-agreement-figures dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+
+.live-agreement-figures dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.95rem;
+}
+
+.live-agreement-worst {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--urgent);
+}
+
+.live-agreement-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.live-agreement-table th,
+.live-agreement-table td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+
+.live-agreement-table tr.below th,
+.live-agreement-table tr.below td {
+  background: var(--urgent-bg);
+}
+
+.live-agreement-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--faint);
+  line-height: 1.5;
+}
+
+@media (max-width: 560px) {
+  .live-agreement-figures {
+    gap: 1rem;
+  }
+}
+
+/* Does the model's confidence mean anything? */
+.calibration {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-start;
+  margin: 0.75rem 0;
+}
+
+.calibration-plot {
+  width: 220px;
+  height: 220px;
+  flex: 0 0 auto;
+}
+
+.calibration-ideal {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.calibration-axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.calibration-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.calibration-point {
+  fill: var(--accent);
+  fill-opacity: 0.75;
+}
+
+.calibration-label {
+  fill: var(--muted);
+  font-size: 9px;
+}
+
+.calibration-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.6rem 1.25rem;
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.calibration-figures dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.calibration-figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Has the ground moved? Label-free drift, under the agreement figures it cannot replace. */
+.drift {
+  border-top: 1px solid var(--border);
+  padding: 0.9rem 1rem 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.drift h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.drift-summary {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--neutral);
+  background: var(--neutral-bg);
+  line-height: 1.5;
+}
+
+.drift-moved .drift-summary {
+  border-left-color: var(--urgent);
+  background: var(--urgent-bg);
+}
+
+.drift-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.drift-table th,
+.drift-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.drift-table th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.drift-table tr.drift-flagged td {
+  background: var(--urgent-bg);
+}
+
+.drift-mark {
+  display: inline-flex;
+  vertical-align: -0.15em;
+  margin-right: 0.35rem;
+  color: var(--urgent-ink);
+}
+
+.drift-counts {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.drift-toggle {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.drift-detail {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.drift-detail p { margin: 0; }
+
+/* Follow-ups: whether the scan somebody recommended actually arrived. */
+.followups {
+  margin-bottom: 1.1rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.followups h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+}
+
+.followups-summary {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--neutral);
+  background: var(--neutral-bg);
+  line-height: 1.5;
+}
+
+.followups-chase {
+  border-left-color: var(--urgent);
+  background: var(--urgent-bg);
+}
+
+.followups-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.followups-table th,
+.followups-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.followups-table th {
+  font-weight: 600;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.followups-table tr.followup-chase td { background: var(--urgent-bg); }
+.followups-table tr.followup-chase strong { color: var(--urgent-ink); }
+
+.followups-toggle {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.followups-limitation {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--muted);
 }
 
 /* Send to the imaging archive: the report's state is the first thing the panel says. */

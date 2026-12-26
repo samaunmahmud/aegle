@@ -5,6 +5,7 @@ import type { ModelEntry } from "../api/types";
 import { useDepartmentSummary } from "../components/DepartmentSummary";
 import { useAuth } from "../auth/AuthContext";
 import { Icon, SpecialtyIcon } from "../components/Icons";
+import { FollowUpsDue } from "../components/FollowUpsDue";
 import { MedicalArt } from "../components/MedicalArt";
 import { CountUp } from "../components/CountUp";
 import { WorkloadChart } from "../components/WorkloadChart";
@@ -41,6 +42,9 @@ export function OverviewPage() {
 
   return (
     <div>
+      {/* The loops elsewhere shut when somebody ticks a box. This asks the record instead. */}
+      <FollowUpsDue />
+
       <div className="dept-hero">
         <div>
           <div className="hero-kicker">
