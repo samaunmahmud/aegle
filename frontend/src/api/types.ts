@@ -253,6 +253,45 @@ export interface AgreementSubgroup {
   belowBaseline: boolean;
 }
 
+/** One bin of the reliability curve: what the model claimed, against what actually happened. */
+export interface CalibrationBin {
+  from: number;
+  to: number;
+  count: number;
+  /** The mean probability the model gave in this bin. */
+  confidence: number;
+  /** The share the clinicians confirmed: where the model actually sits. */
+  observed: number;
+}
+
+/**
+ * Whether a model's confidence means what it says, here.
+ *
+ * The models are temperature-scaled when they are trained, but that fit belongs to the training
+ * data. A hospital with different scanners and patients is a different distribution, so this is
+ * measured again against the clinicians' own verdicts.
+ */
+export interface CalibrationReport {
+  reviews: number;
+  /** Empty bins are left out rather than drawn as zero. */
+  bins: CalibrationBin[];
+  /** ECE: the gap between confidence and outcome, weighted by bin size. */
+  expectedError: number;
+  /** MCE: the worst single bin, which is what a safety case turns on. */
+  maximumError: number;
+  brier: number;
+  reliability: number;
+  /** How much the model separates cases at all. A calibrated model with none is useless. */
+  resolution: number;
+  uncertainty: number;
+  /** The fitted correction, or null when there are too few reviews to fit one. */
+  temperature: number | null;
+  /** The error the correction would leave behind, or null with no temperature. */
+  errorAfter: number | null;
+  overconfident: boolean;
+  summary: string;
+}
+
 /** How a model version has done since it went live, from the clinicians' own verdicts. */
 export interface ModelPerformanceReport {
   modelName: string;
@@ -262,6 +301,7 @@ export interface ModelPerformanceReport {
   overall: AgreementRate;
   sentinel: Sentinel | null;
   subgroups: AgreementSubgroup[];
+  calibration: CalibrationReport;
   firstReview: string | null;
   lastReview: string | null;
   note: string;
