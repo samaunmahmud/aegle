@@ -441,7 +441,13 @@ public final class SrReportBuilder {
         if (text.length() > MAX_DS) {
             // A whole number too long to write, such as 1e16. DS allows an exponent, and here it
             // is the only honest option left: the alternative is a silently wrong magnitude.
-            text = new java.text.DecimalFormat("0.#########E0").format(value);
+            // Rounding is toward zero, never away from it: rounding Double.MAX_VALUE up at the
+            // tenth significant digit produces a decimal string above the largest double there
+            // is, which a reader parses back as infinity.
+            java.text.DecimalFormat exponent = new java.text.DecimalFormat("0.#########E0",
+                    java.text.DecimalFormatSymbols.getInstance(Locale.ROOT));
+            exponent.setRoundingMode(RoundingMode.DOWN);
+            text = exponent.format(value);
         }
         return text.length() > MAX_DS ? text.substring(0, MAX_DS) : text;
     }
