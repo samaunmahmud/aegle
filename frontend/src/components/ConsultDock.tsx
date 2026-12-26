@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ApiError, api } from "../api/client";
+import { fallbackInterval, useLive, useLiveTopic } from "../live/LiveContext";
 import type { ConsultBox, ConsultDetail, ConsultMessage, ConsultThread, Grade, Me, Person } from "../api/types";
 import { SPECIALTIES, specialtyById, type Specialty } from "../specialties";
 import { Avatar } from "./Avatar";
@@ -71,11 +72,15 @@ export function ConsultDock({ me }: { me: Me | null }) {
   const refreshUnread = useCallback(() => {
     api.consultUnread().then(setUnread).catch(() => undefined);
   }, []);
+  const live = useLive().state;
   useEffect(() => {
     refreshUnread();
-    const t = setInterval(refreshUnread, 20_000);
+    const t = setInterval(refreshUnread, fallbackInterval(live, 120_000, 20_000));
     return () => clearInterval(t);
-  }, [refreshUnread]);
+  }, [refreshUnread, live]);
+
+  // Someone asked or answered: the unread badge is wrong until we look again.
+  useLiveTopic(["consult-message"], () => refreshUnread());
 
   useEffect(() => {
     const open = (e: Event) => {
@@ -188,6 +193,8 @@ function ThreadList({ unread, onOpen }: { unread: { askedOfMe: number }; onOpen:
   const [box, setBox] = useState<ConsultBox>(unread.askedOfMe > 0 ? "for-me" : "open");
   const [threads, setThreads] = useState<ConsultThread[] | null>(null);
   const [now, setNow] = useState(Date.now());
+  const live = useLive().state;
+  const reload = useRef(() => undefined as void);
 
   useEffect(() => {
     let cancelled = false;
@@ -203,12 +210,15 @@ function ThreadList({ unread, onOpen }: { unread: { askedOfMe: number }; onOpen:
         .catch(() => !cancelled && setThreads([]));
     setThreads(null);
     load();
-    const t = setInterval(load, 15_000);
+    reload.current = load;
+    const t = setInterval(load, fallbackInterval(live, 120_000, 15_000));
     return () => {
       cancelled = true;
       clearInterval(t);
     };
-  }, [box]);
+  }, [box, live]);
+
+  useLiveTopic(["consult-message"], () => reload.current());
 
   return (
     <div className="dock-body">
@@ -298,20 +308,29 @@ function ThreadView({ id, me, onBack, onChange }: { id: string; me: Me | null; o
       .catch((e) => setError(e instanceof ApiError ? e.message : "Could not load the consult"));
   }, [id, onChange]);
 
-  // Poll for replies while the thread is open: only messages after the last one seen.
+  // Replies while the thread is open: only messages after the last one seen. A pushed
+  // consult-message fetches them at once; the timer is the fallback when nothing is pushing.
+  const live = useLive().state;
   const last = detail?.messages[detail.messages.length - 1]?.at ?? detail?.thread.createdAt;
+  const fetchNew = useCallback(() => {
+    if (!last) return;
+    api
+      .consultSince(id, last)
+      .then((m) => {
+        if (m.length) setDetail((d) => withMessages(d, m));
+      })
+      .catch(() => undefined);
+  }, [id, last]);
+
   useEffect(() => {
     if (!last) return;
-    const t = setInterval(() => {
-      api
-        .consultSince(id, last)
-        .then((m) => {
-          if (m.length) setDetail((d) => withMessages(d, m));
-        })
-        .catch(() => undefined);
-    }, 5_000);
+    const t = setInterval(fetchNew, fallbackInterval(live, 60_000, 5_000));
     return () => clearInterval(t);
-  }, [id, last]);
+  }, [fetchNew, last, live]);
+
+  useLiveTopic(["consult-message"], (events) => {
+    if (events.some((e) => e.context.threadId === id)) fetchNew();
+  });
 
   const count = detail?.messages.length ?? 0;
   useEffect(() => {

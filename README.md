@@ -41,7 +41,7 @@
 - **What it is:** a web app a hospital department runs on its own servers. Scans arrive from the scanners (DICOM) or by upload, an AI model reads each one in seconds, and the case lands on a **worklist ranked by urgency** instead of arrival time.
 - **Who it's for:** radiologists, pathologists, cardiologists and other doctors who read images and recordings, the juniors who need a second opinion, and the governance teams who must prove who saw what.
 - **What makes it different:** the AI is never a black box and never has the last word. Every ranking can be explained, every model shows where it fails, every finding needs a clinician's signature, and every read of patient data is written to a tamper-evident audit log.
-- **What it's built from:** a Spring Boot API, a Python/PyTorch inference service, a React front end, PostgreSQL with row-level security, Keycloak for sign-in, Orthanc for DICOM, MinIO for images, TLS on every connection, and 150+ automated tests in CI.
+- **What it's built from:** a Spring Boot API, a Python/PyTorch inference service, a React front end, PostgreSQL with row-level security, Keycloak for sign-in, Orthanc for DICOM, MinIO for images, TLS on every connection, and 300+ automated tests in CI.
 
 ## Contents
 
@@ -78,7 +78,7 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 
 1. **A scan arrives.** From a scanner over DICOM (mutual TLS), or dragged into the browser. Patient identifiers are encrypted the moment they are stored.
 2. **The right AI model reads it.** Each model is registered for a modality and body part, so a chest X-ray goes to the pneumonia model and a blood smear to the malaria model. It returns probabilities, a heatmap of where it looked, and the exact model version and weights hash.
-3. **It joins the worklist by urgency.** A priority score built from *probability × clinical urgency + time waiting* ranks the case. Critical findings raise an alert that stays until someone acknowledges it. Past its deadline a case climbs without a cap, so nothing the model scored low can be left behind a stream of cases it scored higher — the study the model was wrong about is exactly the one that would otherwise wait longest. The worst case is arithmetic, not hope: [docs/worklist.md](docs/worklist.md) has the bound for each urgency class.
+3. **It joins the worklist by urgency, on every open screen at once.** A priority score built from *probability × clinical urgency + time waiting* ranks the case, and the department's screens are told as soon as the finding is committed rather than at the next refresh. Critical findings raise an alert that stays until someone acknowledges it. Past its deadline a case climbs without a cap, so nothing the model scored low can be left behind a stream of cases it scored higher — the study the model was wrong about is exactly the one that would otherwise wait longest. The worst case is arithmetic, not hope: [docs/worklist.md](docs/worklist.md) has the bound for each urgency class.
 4. **A clinician reads it in a reading-room viewer.** Zoom, pan, contrast, invert, the AI overlay, comparison with the patient's earlier scans, and a "why this priority?" breakdown.
 5. **Unsure? Ask a colleague.** A consult panel on every page sends the question to a named consultant or anyone on duty, linked to the study.
 6. **The clinician signs.** Agree, amend or disagree. The AI's output only becomes part of the record once a clinician has signed it, and every step is in the audit log.
@@ -104,8 +104,8 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 | **Best results** | malaria cells **AUC 0.997**, colonoscopy **0.995**, colorectal tissue **0.994**, brain MRI tumour type **0.992**, chest X-ray **0.974** |
 | **Honesty checks** | every image model is compared with a "shortcut" model that sees only image size and colour; **2 models were withdrawn** after failing their checks |
 | **Speed** | a study goes from upload to AI finding on the worklist in **a few seconds** on a laptop CPU |
-| **Tests** | **148 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **55 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
-| **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 8 database migrations |
+| **Tests** | **232 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **98 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
+| **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 11 database migrations |
 | **Security** | TLS on every connection, mutual TLS for DICOM, row-level security per hospital, encrypted patient identifiers, a hash-chained audit log, rate limits and a strict Content Security Policy |
 | **After release** | a drift sentinel over the clinicians' own verdicts: a **Bernoulli CUSUM** tuned to catch a ten-point fall in agreement after about 97 reviews while crying wolf about once every 2,100, with **Wilson score intervals** on every rate and a breakdown by modality, body part, patient sex and acquisition route |
 | **Did anybody get it?** | A critical or urgent finding opens a loop the moment the prediction is written, and it shuts only when a **named person** says, at a recorded time, that they have it: a filed report, an opened worklist and a confident model are none of them acknowledgement, and there is deliberately no path that infers one. Silence escalates on a clock, and a recommended follow-up is a date rather than a sentiment, so the loop shuts when the follow-up happens rather than when somebody reads about it. [docs/closing-the-loop.md](docs/closing-the-loop.md) |
@@ -224,6 +224,8 @@ The study page then follows the pipeline live (**Received → Queued → AI anal
 ![The same study with the AI finding: parasitized, P1 critical](docs/screenshots/pipeline-done.webp)
 
 When a new P1 finding lands, an alert appears that **stays until someone acknowledges it**, as critical results must. The bell and the browser tab title count them too.
+
+The alert is **pushed**, not polled: the department's screens are told as soon as the finding is committed to the database, on a connection held open for the purpose (a 250 ms sweep, against the old 30-second refresh). That is not only faster than the old 30-second refresh. The old alert compared the *count* of critical cases between two polls, so a case flagged and signed inside one interval raised no alert at all, and two arriving together raised one. An event per transition cannot miss either. [How it works](docs/realtime.md).
 
 <p align="center">
   <img src="docs/screenshots/critical-alert.webp" alt="A critical-finding alert with Open worklist and Acknowledge" width="760" />
@@ -346,6 +348,7 @@ flowchart LR
     end
 
     Browser -- "HTTPS + OIDC token" --> Web --> API
+    API -. "server-sent events<br/>(FHIR-shaped notifications)" .-> Browser
     Browser -- "sign in (PKCE)" --> KC
     API -- "verifies JWT" --> KC
     Scanner -- "C-STORE" --> Orthanc
@@ -358,6 +361,7 @@ flowchart LR
 | Part | What it does | Built with |
 |---|---|---|
 | **Front end** | Worklist, reading-room viewer, upload, consults, model registry, audit log | React 18, TypeScript, Vite, keycloak-js, Vitest |
+| **Push** | Findings, signatures and consults reach open screens on a 250 ms sweep instead of a 5–30 s poll, as FHIR-shaped notifications; polling stays as the fallback | Server-sent events, a per-organisation event log in Postgres |
 | **Core API** | Patients, studies, worklist, triage, reviews, consults, audit, DICOM import, model registry | Spring Boot 3.5, Java 17, JdbcClient, Flyway, Spring Security (OAuth2 resource server) |
 | **Inference service** | One adapter per model: pre-processing, inference, calibration, Grad-CAM heatmaps, measurements | FastAPI, PyTorch, torchvision, pydicom |
 | **Database** | Every tenant table has `org_id` and Postgres row-level security; patient identifiers encrypted | PostgreSQL 16 |
@@ -569,9 +573,9 @@ Per transaction the API sets the tenant with `SET LOCAL app.current_org_id = '<u
 GitHub Actions runs all four suites on every push and pull request.
 
 ```bash
-cd core-api && mvn test                                # 109 tests; real Postgres via Testcontainers (needs Docker)
-cd inference-service && .venv/bin/python -m pytest -q  # 40 tests; builds small models, no weights needed
-cd frontend && npm run lint && npm test && npm run build   # 45 tests
+cd core-api && mvn test                                # 232 tests; real Postgres via Testcontainers (needs Docker)
+cd inference-service && .venv/bin/python -m pytest -q  # 45 tests; builds small models, no weights needed
+cd frontend && npm run lint && npm test && npm run build   # 98 tests
 python tools/validate_fhir_examples.py docs/fhir            # the FHIR examples against the spec
 ```
 
@@ -611,19 +615,19 @@ aegle/
 - **One label per image.** Each model answers one question (for example, "which tumour type?"); the brain MRI model cannot say whether a tumour is present, because every training slice had one.
 - **Some models are modest.** Retinopathy grading (72% accuracy) and seizure detection (about a third of seizures caught) are useful demonstrations, not tools to rely on.
 - **Not yet a full PACS.** One image per study is viewed in the browser; multi-frame series, measurements on the image and hanging protocols are not built.
-- **Polling, not push.** The worklist, alerts and consults refresh every 5–30 seconds; a hospital-scale deployment would use server push.
+- **Push has a floor, not an average, of 250 ms.** Changes are swept from the event log on a timer, so an event committed just after a sweep waits for the next one. Replay for a reconnecting browser is capped at 500 events; one that has been offline longer reloads instead of catching up.
 - **The DICOM report has never met a real PACS.** It is validated by two independent DICOM implementations in CI, which is not the same as an archive accepting it at an IHE Connectathon. Aegle also hands the object over rather than storing it to the archive itself.
 - **The exported signature is a record, not a cryptographic one.** The FHIR `Provenance` says which clinician verified the report and when, in the form a receiving system expects; it does not carry a digital signature over the bytes, which needs a signing key the hospital holds.
 - **AI findings travel as text, not as coded concepts.** Model labels go out in Aegle's own code system; mapping them to SNOMED CT needs a terminology server.
 
 ## What's next
 
-1. **Server push** for the worklist, alerts and consults.
-2. **Echocardiography, leukaemia and glaucoma models**, waiting on data access (data-use agreements and a glaucoma dataset without acquisition shortcuts).
-3. **External validation** of each model on data from a different hospital, with drift monitoring once live.
-4. **A cryptographic signature** on the exported report. The bundle records who verified it and when; signing the bytes themselves needs a key the hospital holds.
-5. **Model labels mapped to SNOMED CT**, so a receiving system can act on a finding rather than read it. That needs a terminology server; today the labels travel as the models' own words in Aegle's own code system.
-6. **A hosted demo** with real certificates.
+1. **Echocardiography, leukaemia and glaucoma models**, waiting on data access (data-use agreements and a glaucoma dataset without acquisition shortcuts).
+2. **External validation** of each model on data from a different hospital, with drift monitoring once live.
+3. **A cryptographic signature** on the exported report. The bundle records who verified it and when; signing the bytes themselves needs a key the hospital holds.
+4. **Model labels mapped to SNOMED CT**, so a receiving system can act on a finding rather than read it. That needs a terminology server; today the labels travel as the models' own words in Aegle's own code system.
+5. **A hosted demo** with real certificates.
+6. **Sweeping old notification events** on a schedule, and acknowledged delivery per event.
 
 ## Data and image credits
 

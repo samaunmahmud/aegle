@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { SpecialtySummary } from "../api/types";
+import { fallbackInterval, useLive, useLiveTopic } from "../live/LiveContext";
 import { SPECIALTIES, specialtyById } from "../specialties";
 import { Icon, SpecialtyIcon } from "./Icons";
 
@@ -16,18 +17,36 @@ export function useDepartmentSummary() {
   return useContext(Ctx);
 }
 
-const POLL_MS = 30_000;
+/**
+ * How often the summary is re-read when nothing is pushing it.
+ *
+ * While the stream is live this is a safety net, not the way updates arrive, so it runs
+ * rarely; with the stream down it is the only thing keeping the numbers fresh, so it runs at
+ * the old interval.
+ */
+const POLL_LIVE_MS = 300_000;
+const POLL_OFFLINE_MS = 30_000;
 
 /**
- * One poll of the department summary for the whole app (every read is audited, so pages
- * share it instead of each polling). A rise in a department's critical count raises an
- * alert that stays until someone acknowledges it, as critical results must be.
+ * One copy of the department summary for the whole app (every read is audited, so pages share
+ * it instead of each fetching their own).
+ *
+ * A critical finding raises an alert that stays until someone acknowledges it, as critical
+ * results must be. The alert comes from the pushed event, which names the case that became
+ * critical. That matters for more than speed: the old path compared critical *counts* between
+ * polls, so a case that was flagged and signed inside one interval raised no alert at all, and
+ * two cases arriving together raised one. With the stream down it falls back to exactly that
+ * count comparison, which is the best that polling can do.
  */
 export function DepartmentSummaryProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
   const [state, setState] = useState<State>({ summary: null, updatedAt: 0 });
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const previous = useRef<Map<string, number> | null>(null);
   const nextId = useRef(1);
+  const { state: live } = useLive();
+  const pushing = live === "live";
+
+  const reload = useRef(() => undefined as void);
 
   useEffect(() => {
     if (!enabled) return;
@@ -38,7 +57,9 @@ export function DepartmentSummaryProvider({ enabled, children }: { enabled: bool
         .then((s) => {
           if (cancelled) return;
           const before = previous.current;
-          if (before) {
+          // Only when nothing is pushing: with the stream up, the event raises the alert and
+          // comparing counts as well would raise it twice.
+          if (before && !pushing) {
             const raised = s
               .filter((d) => d.critical > (before.get(d.specialty) ?? 0))
               .map((d) => ({ id: nextId.current++, specialty: d.specialty, added: d.critical - (before.get(d.specialty) ?? 0) }));
@@ -48,13 +69,30 @@ export function DepartmentSummaryProvider({ enabled, children }: { enabled: bool
           setState({ summary: s, updatedAt: Date.now() });
         })
         .catch(() => undefined);
+    reload.current = load;
     load();
-    const t = setInterval(load, POLL_MS);
+    const t = setInterval(load, fallbackInterval(live, POLL_LIVE_MS, POLL_OFFLINE_MS));
     return () => {
       cancelled = true;
       clearInterval(t);
     };
-  }, [enabled]);
+  }, [enabled, live, pushing]);
+
+  // A case became critical. Say so now, naming the department, and refresh the numbers behind it.
+  useLiveTopic(["study-triaged", "study-reviewed", "study-failed"], (events) => {
+    const critical = events.filter((e) => e.topic === "study-triaged" && e.context.critical === true);
+    if (critical.length) {
+      setAlerts((a) => [
+        ...a,
+        ...critical.map((e) => ({
+          id: nextId.current++,
+          specialty: String(e.context.specialty ?? "") as Alert["specialty"],
+          added: 1,
+        })),
+      ]);
+    }
+    reload.current();
+  });
 
   // The tab title carries the critical count, so it is visible from other tabs.
   const critical = (state.summary ?? []).reduce((n, s) => n + s.critical, 0);
