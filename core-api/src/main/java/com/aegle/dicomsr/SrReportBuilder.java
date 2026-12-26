@@ -411,9 +411,13 @@ public final class SrReportBuilder {
     // ---- values ---------------------------------------------------------------------------------
 
     /**
-     * A DICOM Decimal String: at most 16 characters, and never in exponent form, which is legal
-     * DICOM but which real receiving systems have been known to mis-parse. Values are rounded to
-     * fit rather than truncated, and a whole number loses its trailing ".0".
+     * A DICOM Decimal String: at most 16 characters.
+     *
+     * <p>Plain decimal notation wherever it fits, because exponent form is legal DS but real
+     * receiving systems have been known to mis-parse it. Values are rounded to fit rather than
+     * truncated, and a whole number loses its trailing ".0". A value too large to write plainly in
+     * 16 characters — 1e16 and up, which only a measurement could reach — falls back to an
+     * exponent, since the alternative is a number of silently the wrong magnitude.
      */
     static String decimalString(double value) {
         if (!Double.isFinite(value)) {

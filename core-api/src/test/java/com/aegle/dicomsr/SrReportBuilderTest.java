@@ -306,10 +306,22 @@ class SrReportBuilderTest {
         assertThat(SrReportBuilder.decimalString(Double.NaN)).isEmpty();
         assertThat(SrReportBuilder.decimalString(Double.POSITIVE_INFINITY)).isEmpty();
         assertThat(SrReportBuilder.decimalString(Double.NEGATIVE_INFINITY)).isEmpty();
-        for (double value : new double[] {1e-12, 1.0 / 3.0, 123456789.123456789, -1.0 / 7.0, 1e15, 1e16,
-                -1e16, 1.234e20, Double.MAX_VALUE, Double.MIN_VALUE, 0.1 + 0.2}) {
+
+        // Anything that fits in 16 characters is written plainly, because exponent form is legal
+        // DS that receiving systems have been known to mis-parse.
+        for (double value : new double[] {1e-12, 1.0 / 3.0, 123456789.123456789, -1.0 / 7.0, 1e15,
+                Double.MIN_VALUE, 0.1 + 0.2}) {
             String text = SrReportBuilder.decimalString(value);
-            assertThat(text).as("%s", text).hasSizeLessThanOrEqualTo(16).doesNotContain("E").doesNotContain("e");
+            assertThat(text).as("%s", text).hasSizeLessThanOrEqualTo(16)
+                    .doesNotContain("E").doesNotContain("e");
+        }
+        // Above that, an exponent is the only honest option: the alternative is the wrong
+        // magnitude. The length limit still holds.
+        for (double value : new double[] {1e16, -1e16, 1.234e20, Double.MAX_VALUE}) {
+            String text = SrReportBuilder.decimalString(value);
+            assertThat(text).as("%s", text).hasSizeLessThanOrEqualTo(16).containsIgnoringCase("E");
+            assertThat(Double.parseDouble(text)).as("%s round-trips", text)
+                    .isCloseTo(value, org.assertj.core.data.Percentage.withPercentage(0.001));
         }
     }
 
