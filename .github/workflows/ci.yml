@@ -55,3 +55,16 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  dicom-sr-examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Aegle writes DICOM by hand, so the examples are read back by two implementations that
+      # know nothing about Aegle: pydicom parses the bytes, highdicom matches the content tree
+      # against the DICOM templates, and pydicom's dictionary re-checks every coded concept.
+      - run: pip install "pydicom==3.0.2" "highdicom==0.29.1"
+      - run: python tools/validate_dicom_sr.py docs/dicom-sr

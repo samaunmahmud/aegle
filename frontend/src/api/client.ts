@@ -122,6 +122,7 @@ export const api = {
 
   studyImage: (id: string) => requestBlob(`/api/studies/${id}/image`),
   studyHeatmap: (id: string) => requestBlob(`/api/studies/${id}/heatmap`),
+  studyDicomSr: (id: string) => requestBlob(`/api/studies/${id}/dicom-sr`),
 
   upload: async (req: UploadRequest): Promise<UploadResult> => {
     const form = new FormData();

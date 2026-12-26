@@ -1,0 +1,440 @@
+package com.aegle.dicomsr;
+
+import com.aegle.dicomsr.SrCodes.Code;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * Builds the AI findings for one study as a DICOM Comprehensive 3D SR, following TID 1500.
+ *
+ * <p>Aegle already hands a report to the hospital record system as FHIR. A record system is not
+ * a PACS: the radiologist who opens the study tomorrow on the reporting workstation sees what the
+ * archive holds, and the archive speaks DICOM. An AI finding that never reaches the archive is a
+ * finding that is not there when the study is read. IHE's AI Results profile exists for exactly
+ * this hand-off, and Rev 1.3 (Trial Implementation, 8 August 2025) states that result encoding
+ * "is converged on the DICOM Comprehensive 3D SR IOD and the TID 1500 SR template", which is what
+ * this class writes.
+ *
+ * <h2>The safety rule</h2>
+ * <p>An unreviewed machine finding that arrives looking like a verified result is a patient-safety
+ * problem, so the review state is carried in the attributes a DICOM reader already acts on rather
+ * than in prose a reader may not show:
+ *
+ * <table border="1">
+ *   <caption>Review state to SR flags</caption>
+ *   <tr><th>In Aegle</th><th>In the SR</th></tr>
+ *   <tr><td>no finding reviewed</td>
+ *       <td>Completion PARTIAL, Verification UNVERIFIED, Preliminary PRELIMINARY</td></tr>
+ *   <tr><td>some findings reviewed</td>
+ *       <td>Completion PARTIAL, Verification UNVERIFIED, Preliminary PRELIMINARY</td></tr>
+ *   <tr><td>every finding reviewed</td>
+ *       <td>Completion COMPLETE, Verification VERIFIED, Preliminary FINAL, and a Verifying
+ *           Observer Sequence naming the clinicians who signed</td></tr>
+ * </table>
+ *
+ * <p>A rejected finding is not silently dropped — a reader that saw yesterday's preliminary report
+ * needs to learn that the finding was overturned — so it stays in the report with
+ * (121052, DCM, "Presence of property") set to (272519000, SCT, "Absent"). An amended finding
+ * carries the clinician's own label, not the model's.
+ *
+ * <h2>What this is not</h2>
+ * <p>This writes an AIR-shaped result object: Comprehensive 3D SR, TID 1500, with the algorithm
+ * identified as the profile requires. It does not implement the AIR Result Tree option
+ * (IHERADAIR1/IHERADAIR2), which is encoded in IHE's own private 99IHE scheme and which the
+ * supplement says it intends to migrate into DICOM before the profile reaches Final Text. Nor
+ * does it store to the archive itself — it hands over the bytes, and the caller stores them.
+ *
+ * <p>Model labels travel in a private coding scheme, "99AEGLE". Part 3 reserves schemes beginning
+ * "99" for local use. The models were trained on public research datasets and their labels are
+ * their own words, not SNOMED CT concepts; inventing a SNOMED code for "moderate pneumonia" is
+ * how a wrong code ends up in a patient record, so the label travels as what it is.
+ */
+public final class SrReportBuilder {
+
+    private static final DateTimeFormatter DA = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final DateTimeFormatter TM = DateTimeFormatter.ofPattern("HHmmss");
+    private static final DateTimeFormatter DT = DateTimeFormatter.ofPattern("yyyyMMddHHmmssZ");
+
+    /** The manufacturer written into every report Aegle produces. */
+    public static final String MANUFACTURER = "Aegle";
+
+    /** One AI finding and whatever a clinician decided about it. */
+    public record Finding(String predictionId, String label, double probability, String urgency,
+                          String modelName, String modelVersion, String weightsSha256,
+                          String decision, String finalLabel, String reviewer, OffsetDateTime reviewedAt) {
+
+        /** The label that leaves Aegle: the clinician's, when they amended the model's. */
+        public String reportedLabel() {
+            return "MODIFY".equals(decision) && finalLabel != null && !finalLabel.isBlank() ? finalLabel : label;
+        }
+
+        public boolean reviewed() {
+            return decision != null;
+        }
+
+        public boolean rejected() {
+            return "REJECT".equals(decision);
+        }
+
+        /** True when the clinician replaced the model's label with one of their own. */
+        public boolean amended() {
+            return !reportedLabel().equals(label);
+        }
+    }
+
+    /** A number the model measured, already in a unit {@link SrCodes#units} can code. */
+    public record Measurement(String name, double value, String unit) {}
+
+    /** Everything the report needs that does not come from Aegle's own identity. */
+    public record SrInput(String studyInstanceUid, String referencedSopClassUid,
+                          List<String> referencedSopInstanceUids, String modality, String accessionNumber,
+                          LocalDate studyDate, String patientName, String patientId, LocalDate patientBirthDate,
+                          String patientSex, String organizationName, String softwareVersion,
+                          List<Finding> findings, List<Measurement> measurements, OffsetDateTime contentTime) {}
+
+    private final Supplier<String> uids;
+
+    /** Production: fresh UIDs. */
+    public SrReportBuilder() {
+        this(DicomUids::newUid);
+    }
+
+    /**
+     * Tests and the golden files in {@code docs/dicom-sr} pass a fixed sequence, so the same study
+     * encodes to the same bytes twice and a diff means something changed.
+     */
+    public SrReportBuilder(Supplier<String> uids) {
+        this.uids = uids;
+    }
+
+    /** The Part 10 file, ready to store. */
+    public byte[] build(SrInput input) {
+        String sopInstanceUid = uids.get();
+        DicomDataset sr = dataset(input, sopInstanceUid);
+        return DicomDataset.toPart10File(DicomUids.COMPREHENSIVE_3D_SR, sopInstanceUid, sr);
+    }
+
+    /** The data set without file meta information, which the tests walk. */
+    DicomDataset dataset(SrInput input, String sopInstanceUid) {
+        OffsetDateTime now = input.contentTime();
+        List<Finding> findings = input.findings();
+        boolean anyFindings = !findings.isEmpty();
+        boolean allReviewed = anyFindings && findings.stream().allMatch(Finding::reviewed);
+
+        DicomDataset sr = new DicomDataset();
+        sr.put(Tags.SPECIFIC_CHARACTER_SET, "CS", "ISO_IR 192");
+        sr.put(Tags.SOP_CLASS_UID, "UI", DicomUids.COMPREHENSIVE_3D_SR);
+        sr.put(Tags.SOP_INSTANCE_UID, "UI", sopInstanceUid);
+        sr.put(Tags.STUDY_DATE, "DA", input.studyDate() == null ? "" : DA.format(input.studyDate()));
+        sr.put(Tags.CONTENT_DATE, "DA", DA.format(now));
+        sr.put(Tags.STUDY_TIME, "TM", "");
+        sr.put(Tags.CONTENT_TIME, "TM", TM.format(now));
+        sr.put(Tags.ACCESSION_NUMBER, "SH", input.accessionNumber());
+        sr.put(Tags.MODALITY, "CS", "SR");
+        sr.put(Tags.MANUFACTURER, "LO", MANUFACTURER);
+        sr.put(Tags.REFERRING_PHYSICIAN_NAME, "PN", "");
+        sr.put(Tags.STUDY_DESCRIPTION, "LO", "AI analysis");
+        sr.put(Tags.SERIES_DESCRIPTION, "LO", "Aegle AI findings");
+        sr.put(Tags.MANUFACTURER_MODEL_NAME, "LO", "Aegle clinical decision support");
+        sr.put(Tags.DEVICE_SERIAL_NUMBER, "LO", "");
+        sr.put(Tags.SOFTWARE_VERSIONS, "LO", input.softwareVersion());
+
+        sr.put(Tags.PATIENT_NAME, "PN", input.patientName());
+        sr.put(Tags.PATIENT_ID, "LO", input.patientId());
+        sr.put(Tags.PATIENT_BIRTH_DATE, "DA",
+                input.patientBirthDate() == null ? "" : DA.format(input.patientBirthDate()));
+        sr.put(Tags.PATIENT_SEX, "CS", input.patientSex() == null ? "" : input.patientSex());
+
+        // The SR joins the study it describes, so it opens beside the images rather than alone.
+        sr.put(Tags.STUDY_INSTANCE_UID, "UI", input.studyInstanceUid());
+        sr.put(Tags.SERIES_INSTANCE_UID, "UI", uids.get());
+        sr.put(Tags.STUDY_ID, "SH", "");
+        sr.put(Tags.SERIES_NUMBER, "IS", "99");
+        sr.put(Tags.INSTANCE_NUMBER, "IS", "1");
+
+        sr.put(Tags.VALUE_TYPE, "CS", "CONTAINER");
+        sr.putItem(Tags.CONCEPT_NAME_CODE_SEQUENCE, SrCodes.IMAGING_MEASUREMENT_REPORT.item());
+        sr.put(Tags.CONTINUITY_OF_CONTENT, "CS", "SEPARATE");
+
+        sr.put(Tags.COMPLETION_FLAG, "CS", allReviewed ? "COMPLETE" : "PARTIAL");
+        sr.put(Tags.VERIFICATION_FLAG, "CS", allReviewed ? "VERIFIED" : "UNVERIFIED");
+        sr.put(Tags.PRELIMINARY_FLAG, "CS", allReviewed ? "FINAL" : "PRELIMINARY");
+        if (allReviewed) {
+            sr.putSequence(Tags.VERIFYING_OBSERVER_SEQUENCE, verifyingObservers(findings, input));
+        }
+
+        sr.putItem(Tags.CONTENT_TEMPLATE_SEQUENCE, new DicomDataset()
+                .put(Tags.MAPPING_RESOURCE, "CS", "DCMR")
+                .put(Tags.TEMPLATE_IDENTIFIER, "CS", "1500"));
+        sr.putSequence(Tags.CURRENT_REQUESTED_PROCEDURE_EVIDENCE_SEQUENCE, evidence(input));
+        sr.putSequence(Tags.CONTENT_SEQUENCE, content(input, sopInstanceUid));
+        return sr;
+    }
+
+    /** TID 1500's own rows, in the order the template gives them. */
+    private List<DicomDataset> content(SrInput input, String sopInstanceUid) {
+        List<DicomDataset> items = new ArrayList<>();
+        items.add(code(SrCodes.LANGUAGE_OF_CONTENT, "HAS CONCEPT MOD", SrCodes.ENGLISH_GB));
+
+        // TID 1002/1004: the observer is a device, and this says which one.
+        items.add(code(SrCodes.OBSERVER_TYPE, "HAS OBS CONTEXT", SrCodes.DEVICE));
+        items.add(uidref(SrCodes.DEVICE_OBSERVER_UID, "HAS OBS CONTEXT", sopInstanceUid));
+        items.add(text(SrCodes.DEVICE_OBSERVER_NAME, "HAS OBS CONTEXT", input.organizationName()));
+        items.add(text(SrCodes.DEVICE_OBSERVER_MANUFACTURER, "HAS OBS CONTEXT", MANUFACTURER));
+        items.add(text(SrCodes.DEVICE_OBSERVER_MODEL_NAME, "HAS OBS CONTEXT", "Aegle clinical decision support"));
+
+        items.add(code(SrCodes.PROCEDURE_REPORTED, "HAS CONCEPT MOD", procedure(input.modality())));
+        items.add(imageLibrary(input));
+        items.add(imagingMeasurements(input));
+        return items;
+    }
+
+    /** TID 1600: the images the findings were drawn from. */
+    private DicomDataset imageLibrary(SrInput input) {
+        List<DicomDataset> group = new ArrayList<>();
+        for (String sop : input.referencedSopInstanceUids()) {
+            group.add(image(input.referencedSopClassUid(), sop));
+        }
+        DicomDataset library = container(SrCodes.IMAGE_LIBRARY, "CONTAINS", List.of());
+        if (!group.isEmpty()) {
+            library.putSequence(Tags.CONTENT_SEQUENCE, group);
+        }
+        return library;
+    }
+
+    /** One measurement group per finding, then one for the study-level numbers. */
+    private DicomDataset imagingMeasurements(SrInput input) {
+        List<DicomDataset> groups = new ArrayList<>();
+        for (Finding finding : input.findings()) {
+            groups.add(findingGroup(finding));
+        }
+        List<DicomDataset> numbers = measurementItems(input.measurements());
+        if (!numbers.isEmpty()) {
+            List<DicomDataset> group = new ArrayList<>();
+            group.add(text(SrCodes.TRACKING_IDENTIFIER, "HAS OBS CONTEXT", "Study measurements"));
+            group.add(uidref(SrCodes.TRACKING_UNIQUE_IDENTIFIER, "HAS OBS CONTEXT", uids.get()));
+            group.addAll(numbers);
+            groups.add(container(SrCodes.MEASUREMENT_GROUP, "CONTAINS", group));
+        }
+        return container(SrCodes.IMAGING_MEASUREMENTS, "CONTAINS", groups);
+    }
+
+    private DicomDataset findingGroup(Finding finding) {
+        List<DicomDataset> group = new ArrayList<>();
+        group.add(text(SrCodes.TRACKING_IDENTIFIER, "HAS OBS CONTEXT", finding.reportedLabel()));
+        group.add(uidref(SrCodes.TRACKING_UNIQUE_IDENTIFIER, "HAS OBS CONTEXT", trackingUid(finding.predictionId())));
+
+        // TID 4019: which algorithm said so, and which build of it.
+        group.add(text(SrCodes.ALGORITHM_NAME, "HAS CONCEPT MOD", finding.modelName()));
+        group.add(text(SrCodes.ALGORITHM_VERSION, "HAS CONCEPT MOD", finding.modelVersion()));
+        if (finding.weightsSha256() != null && !finding.weightsSha256().isBlank()) {
+            group.add(text(SrCodes.ALGORITHM_PARAMETERS, "HAS CONCEPT MOD",
+                    "weights sha256 " + finding.weightsSha256()));
+        }
+
+        group.add(code(SrCodes.FINDING, "CONTAINS", localCode(finding.reportedLabel())));
+        group.add(code(SrCodes.PRESENCE_OF_PROPERTY, "CONTAINS",
+                finding.rejected() ? SrCodes.ABSENT : SrCodes.PRESENT));
+
+        if (finding.amended()) {
+            // The model's probability belongs to the model's label. Once a clinician has replaced
+            // that label, attaching the number to the new one would assert a confidence the model
+            // never expressed, so the certainty is left off and what the model actually said is
+            // recorded in words instead.
+            group.add(text(SrCodes.COMMENT, "CONTAINS", "The model reported '" + finding.label() + "' at "
+                    + decimalString(finding.probability() * 100.0) + "% confidence; a clinician amended it to '"
+                    + finding.reportedLabel() + "'."));
+        } else {
+            // A rejected finding keeps its certainty: it records what the model said, and the
+            // clinician's "Absent" above is what overrules it.
+            group.add(num(SrCodes.CERTAINTY_OF_FINDING, "CONTAINS", finding.probability() * 100.0,
+                    SrCodes.PERCENT));
+        }
+
+        DicomDataset measurementGroup = container(SrCodes.MEASUREMENT_GROUP, "CONTAINS", group);
+        if (finding.reviewed() && finding.reviewedAt() != null) {
+            // PS3.3 C.17.3.2.1: when the observation happened, as an attribute of the content
+            // item. A DATETIME content item would need a concept name, and DICOM has none that
+            // means "when the clinician signed this off".
+            measurementGroup.put(Tags.OBSERVATION_DATE_TIME, "DT", DT.format(finding.reviewedAt()));
+        }
+        return measurementGroup;
+    }
+
+    private List<DicomDataset> measurementItems(List<Measurement> measurements) {
+        List<DicomDataset> items = new ArrayList<>();
+        for (Measurement measurement : measurements) {
+            Code units = SrCodes.units(measurement.unit());
+            if (units == null) {
+                continue; // no UCUM code for this unit; see SrCodes.units
+            }
+            items.add(num(localCode(measurement.name()), "CONTAINS", measurement.value(), units));
+        }
+        return items;
+    }
+
+    private List<DicomDataset> verifyingObservers(List<Finding> findings, SrInput input) {
+        List<DicomDataset> observers = new ArrayList<>();
+        List<String> seen = new ArrayList<>();
+        for (Finding finding : findings) {
+            String reviewer = finding.reviewer();
+            if (reviewer == null || reviewer.isBlank() || seen.contains(reviewer)) {
+                continue;
+            }
+            seen.add(reviewer);
+            OffsetDateTime at = finding.reviewedAt() == null ? input.contentTime() : finding.reviewedAt();
+            observers.add(new DicomDataset()
+                    .put(Tags.VERIFYING_ORGANIZATION, "LO", input.organizationName())
+                    .put(Tags.VERIFICATION_DATE_TIME, "DT", DT.format(at))
+                    .put(Tags.VERIFYING_OBSERVER_NAME, "PN", reviewer));
+        }
+        return observers;
+    }
+
+    /** The instances this report was derived from, so a reader can retrieve them. */
+    private List<DicomDataset> evidence(SrInput input) {
+        if (input.referencedSopInstanceUids().isEmpty() || input.studyInstanceUid() == null) {
+            return List.of();
+        }
+        List<DicomDataset> refs = new ArrayList<>();
+        for (String sop : input.referencedSopInstanceUids()) {
+            refs.add(new DicomDataset()
+                    .put(Tags.REFERENCED_SOP_CLASS_UID, "UI", input.referencedSopClassUid())
+                    .put(Tags.REFERENCED_SOP_INSTANCE_UID, "UI", sop));
+        }
+        DicomDataset series = new DicomDataset()
+                .put(Tags.SERIES_INSTANCE_UID, "UI", input.studyInstanceUid())
+                .putSequence(Tags.REFERENCED_SOP_SEQUENCE, refs);
+        return List.of(new DicomDataset()
+                .put(Tags.STUDY_INSTANCE_UID, "UI", input.studyInstanceUid())
+                .putItem(Tags.REFERENCED_SERIES_SEQUENCE, series));
+    }
+
+    // ---- content item shapes -------------------------------------------------------------------
+
+    private static DicomDataset item(String valueType, Code name, String relationship) {
+        DicomDataset item = new DicomDataset();
+        if (relationship != null) {
+            item.put(Tags.RELATIONSHIP_TYPE, "CS", relationship);
+        }
+        item.put(Tags.VALUE_TYPE, "CS", valueType);
+        item.putItem(Tags.CONCEPT_NAME_CODE_SEQUENCE, name.item());
+        return item;
+    }
+
+    private static DicomDataset container(Code name, String relationship, List<DicomDataset> children) {
+        DicomDataset container = item("CONTAINER", name, relationship);
+        container.put(Tags.CONTINUITY_OF_CONTENT, "CS", "SEPARATE");
+        if (!children.isEmpty()) {
+            container.putSequence(Tags.CONTENT_SEQUENCE, children);
+        }
+        return container;
+    }
+
+    private static DicomDataset code(Code name, String relationship, Code value) {
+        return item("CODE", name, relationship).putItem(Tags.CONCEPT_CODE_SEQUENCE, value.item());
+    }
+
+    private static DicomDataset text(Code name, String relationship, String value) {
+        return item("TEXT", name, relationship).put(Tags.TEXT_VALUE, "UT", value == null ? "" : value);
+    }
+
+    private static DicomDataset uidref(Code name, String relationship, String value) {
+        return item("UIDREF", name, relationship).put(Tags.UID, "UI", value);
+    }
+
+    private static DicomDataset num(Code name, String relationship, double value, Code units) {
+        DicomDataset measured = new DicomDataset()
+                .put(Tags.NUMERIC_VALUE, "DS", decimalString(value))
+                .putItem(Tags.MEASUREMENT_UNITS_CODE_SEQUENCE, units.item());
+        return item("NUM", name, relationship).putItem(Tags.MEASURED_VALUE_SEQUENCE, measured);
+    }
+
+    private static DicomDataset image(String sopClassUid, String sopInstanceUid) {
+        DicomDataset item = new DicomDataset();
+        item.put(Tags.RELATIONSHIP_TYPE, "CS", "CONTAINS");
+        item.put(Tags.VALUE_TYPE, "CS", "IMAGE");
+        item.putItem(Tags.REFERENCED_SOP_SEQUENCE, new DicomDataset()
+                .put(Tags.REFERENCED_SOP_CLASS_UID, "UI", sopClassUid)
+                .put(Tags.REFERENCED_SOP_INSTANCE_UID, "UI", sopInstanceUid));
+        return item;
+    }
+
+    // ---- values ---------------------------------------------------------------------------------
+
+    /**
+     * A DICOM Decimal String: at most 16 characters, and never in exponent form, which is legal
+     * DICOM but which real receiving systems have been known to mis-parse. Values are rounded to
+     * fit rather than truncated, and a whole number loses its trailing ".0".
+     */
+    static String decimalString(double value) {
+        BigDecimal decimal = BigDecimal.valueOf(value).round(new MathContext(15, RoundingMode.HALF_UP));
+        decimal = decimal.stripTrailingZeros();
+        if (decimal.scale() < 0) {
+            decimal = decimal.setScale(0, RoundingMode.HALF_UP);
+        }
+        String text = decimal.toPlainString();
+        int scale = decimal.scale();
+        while (text.length() > 16 && scale > 0) {
+            scale--;
+            text = decimal.setScale(scale, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        }
+        return text;
+    }
+
+    /** A label in Aegle's own coding scheme. Part 3 reserves "99" prefixes for local schemes. */
+    static Code localCode(String label) {
+        String value = label == null ? "unknown" : label.trim().toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        if (value.isEmpty()) {
+            value = "unknown";
+        }
+        if (value.length() > 16) {
+            value = value.substring(0, 16);
+        }
+        return new Code(value, "99AEGLE", label == null ? "unknown" : label);
+    }
+
+    /**
+     * Stable per prediction, so two exports of the same finding carry the same tracking UID and a
+     * reader can tell that yesterday's preliminary finding and today's signed one are one finding.
+     * Derived from the prediction's own UUID under the same 2.25 arc {@link DicomUids} uses.
+     */
+    static String trackingUid(String predictionId) {
+        UUID uuid = UUID.fromString(predictionId);
+        BigInteger high = BigInteger.valueOf(uuid.getMostSignificantBits()).and(UNSIGNED_64);
+        BigInteger low = BigInteger.valueOf(uuid.getLeastSignificantBits()).and(UNSIGNED_64);
+        return "2.25." + high.shiftLeft(64).or(low);
+    }
+
+    private static final BigInteger UNSIGNED_64 = new BigInteger("ffffffffffffffff", 16);
+
+    /** CID 29 Acquisition Modality: DICOM's own vocabulary, so no SNOMED code is invented. */
+    static Code procedure(String modality) {
+        return switch (modality == null ? "" : modality) {
+            case "CT" -> new Code("CT", "DCM", "Computed Tomography");
+            case "MR" -> new Code("MR", "DCM", "Magnetic Resonance");
+            case "US" -> new Code("US", "DCM", "Ultrasound");
+            case "XR" -> new Code("RG", "DCM", "Radiographic imaging");
+            case "CR" -> new Code("CR", "DCM", "Computed Radiography");
+            case "DX" -> new Code("DX", "DCM", "Digital Radiography");
+            case "SM" -> new Code("SM", "DCM", "Slide Microscopy");
+            case "OP" -> new Code("OP", "DCM", "Ophthalmic Photography");
+            case "XC" -> new Code("XC", "DCM", "External-camera Photography");
+            case "ES" -> new Code("ES", "DCM", "Endoscopy");
+            case "ECG" -> new Code("ECG", "DCM", "Electrocardiography");
+            case "EEG" -> new Code("EEG", "DCM", "Electroencephalography");
+            default -> new Code("OT", "DCM", "Other Modality");
+        };
+    }
+}

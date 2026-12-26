@@ -4806,3 +4806,30 @@ a.consult-study:hover {
     flex-wrap: wrap;
   }
 }
+
+/* Send to the imaging archive: the report's state is the first thing the panel says. */
+.archive-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0 0 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.archive-state svg {
+  flex: 0 0 auto;
+  margin-top: 0.12rem;
+}
+
+.archive-state-final {
+  background: var(--routine-bg);
+  color: var(--routine-ink);
+}
+
+.archive-state-preliminary {
+  background: var(--urgent-bg);
+  color: var(--urgent-ink);
+}

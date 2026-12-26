@@ -383,6 +383,21 @@ The priority score is stored **with its reason**, so the "why this priority?" vi
 priority = Σ (probability of each label × urgency weight of that label) + time-waiting bonus (0.5 per hour, at most 20)
 ```
 
+### Sending findings back to the imaging archive
+
+A finding that stays inside Aegle is not there when the radiologist opens the study tomorrow on the reporting workstation — that workstation shows what the **imaging archive** holds, and the archive speaks DICOM. `GET /api/studies/{id}/dicom-sr` hands the study's findings over in the archive's own language: a DICOM **Comprehensive 3D SR** built on **TID 1500**, the pairing [IHE's AI Results profile](https://wiki.ihe.net/index.php/AI_Results) converged on. It carries the source study's own Study Instance UID, so the archive files it with the images.
+
+The point of the feature is the safety rule, not the format. An unreviewed machine finding that arrives looking like a verified result is a patient-safety problem, so the review state travels in the attributes a DICOM reader already acts on:
+
+| In Aegle | In the report |
+|---|---|
+| nothing signed off yet | `PARTIAL` / `UNVERIFIED` / `PRELIMINARY`, and no verifying observer |
+| every finding signed off | `COMPLETE` / `VERIFIED` / `FINAL`, naming the clinicians who signed |
+| a finding the clinician **rejected** | kept in the report and marked `Absent` — removing it would leave a reader believing it still stands |
+| a finding the clinician **amended** | **their** label, with the model's probability dropped and stated in words instead, because that number was the model's confidence in *its own* label |
+
+Aegle carries no DICOM toolkit — the encoder is a few hundred lines, written against Part 5 — so the committed example reports are read back in CI by **pydicom** and **highdicom**, which implement DICOM independently, and every coded concept is re-checked against pydicom's Part 16 dictionary. That check paid for itself: the SNOMED code for "Absent" taken from a reading of the specification was wrong, and the dictionary caught it before it reached a report. Full detail, and the honest limits, are in [`docs/dicom-sr`](docs/dicom-sr).
+
 ---
 
 ## The AI models
@@ -540,12 +555,16 @@ Per transaction the API sets the tenant with `SET LOCAL app.current_org_id = '<u
 
 ## Tests
 
-GitHub Actions runs all three suites on every push and pull request.
+GitHub Actions runs all four suites on every push and pull request.
 
 ```bash
 cd core-api && mvn test                                 # 73 tests; real Postgres via Testcontainers (needs Docker)
 cd inference-service && .venv/bin/python -m pytest -q  # 40 tests; builds small models, no weights needed
-cd frontend && npm run lint && npm test && npm run build   # 40 tests
+cd frontend && npm run lint && npm test && npm run build   # 47 tests
+```
+
+```bash
+python tools/validate_dicom_sr.py docs/dicom-sr          # the example DICOM reports, read by pydicom and highdicom
 ```
 
 The backend tests run against the production migrations and the restricted database role, so row-level security is tested as it runs, including that one hospital can't read another's studies or consults. `inference-service/training/serving_check.py` checks a running inference service against each model's recorded held-out results.
@@ -581,6 +600,7 @@ aegle/
 - **Some models are modest.** Retinopathy grading (72% accuracy) and seizure detection (about a third of seizures caught) are useful demonstrations, not tools to rely on.
 - **Not yet a full PACS.** One image per study is viewed in the browser; multi-frame series, measurements on the image and hanging protocols are not built.
 - **Polling, not push.** The worklist, alerts and consults refresh every 5–30 seconds; a hospital-scale deployment would use server push.
+- **The DICOM report has never met a real PACS.** It is validated by two independent DICOM implementations in CI, which is not the same as an archive accepting it at an IHE Connectathon. Aegle also hands the object over rather than storing it to the archive itself.
 
 ## What's next
 

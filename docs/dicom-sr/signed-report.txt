@@ -1,0 +1,60 @@
+# signed-report.dcm
+
+SOPClassUID: 1.2.840.10008.5.1.4.1.1.88.34
+Modality: SR
+SeriesDescription: Aegle AI findings
+Manufacturer: Aegle
+ManufacturerModelName: Aegle clinical decision support
+SoftwareVersions: 0.9.0
+PatientName: Rahman^Fatima
+PatientID: MRN-77214
+PatientBirthDate: 19740302
+PatientSex: F
+StudyInstanceUID: 1.2.826.0.1.3680043.8.498.12345678901234567890
+AccessionNumber: ACC-4411
+StudyDate: 20261219
+ContentDate: 20261220
+ContentTime: 100000
+CompletionFlag: COMPLETE
+VerificationFlag: VERIFIED
+PreliminaryFlag: FINAL
+ContentTemplate: DCMR/1500
+VerifiedBy: Okafor^Amara at 20261220093102+0000
+
+## Content tree
+
+HAS CONCEPT MOD CODE (121049, DCM, "Language of Content Item and Descendants") = (en-GB, RFC5646, "English (United Kingdom)")
+HAS OBS CONTEXT CODE (121005, DCM, "Observer Type") = (121007, DCM, "Device")
+HAS OBS CONTEXT UIDREF (121012, DCM, "Device Observer UID") = 2.25.30000000000000000000000000000000001
+HAS OBS CONTEXT TEXT (121013, DCM, "Device Observer Name") = 'St Jude Imaging Department'
+HAS OBS CONTEXT TEXT (121014, DCM, "Device Observer Manufacturer") = 'Aegle'
+HAS OBS CONTEXT TEXT (121015, DCM, "Device Observer Model Name") = 'Aegle clinical decision support'
+HAS CONCEPT MOD CODE (121058, DCM, "Procedure reported") = (MR, DCM, "Magnetic Resonance")
+CONTAINS CONTAINER (111028, DCM, "Image Library")
+  CONTAINS IMAGE - -> 1.2.826.0.1.3680043.8.498.98765432109876543210
+CONTAINS CONTAINER (126010, DCM, "Imaging Measurements")
+  CONTAINS CONTAINER (125007, DCM, "Measurement Group")
+    [observed 20261220093102+0000]
+    HAS OBS CONTEXT TEXT (112039, DCM, "Tracking Identifier") = 'Glioma'
+    HAS OBS CONTEXT UIDREF (112040, DCM, "Tracking Unique Identifier") = 2.25.186310588108461781333533056720252699137
+    HAS CONCEPT MOD TEXT (111001, DCM, "Algorithm Name") = 'brain-mri-tumour'
+    HAS CONCEPT MOD TEXT (111003, DCM, "Algorithm Version") = '1.3.0'
+    HAS CONCEPT MOD TEXT (111002, DCM, "Algorithm Parameters") = 'weights sha256 b6d1f0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    CONTAINS CODE (121071, DCM, "Finding") = (glioma, 99AEGLE, "Glioma")
+    CONTAINS CODE (121052, DCM, "Presence of property") = (52101004, SCT, "Present")
+    CONTAINS NUM (111012, DCM, "Certainty of Finding") = 94.12 (%, UCUM)
+  CONTAINS CONTAINER (125007, DCM, "Measurement Group")
+    [observed 20261220093502+0000]
+    HAS OBS CONTEXT TEXT (112039, DCM, "Tracking Identifier") = 'Meningioma'
+    HAS OBS CONTEXT UIDREF (112040, DCM, "Tracking Unique Identifier") = 2.25.186310588108461781333533056720252699138
+    HAS CONCEPT MOD TEXT (111001, DCM, "Algorithm Name") = 'brain-mri-tumour'
+    HAS CONCEPT MOD TEXT (111003, DCM, "Algorithm Version") = '1.3.0'
+    HAS CONCEPT MOD TEXT (111002, DCM, "Algorithm Parameters") = 'weights sha256 b6d1f0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    CONTAINS CODE (121071, DCM, "Finding") = (meningioma, 99AEGLE, "Meningioma")
+    CONTAINS CODE (121052, DCM, "Presence of property") = (52101004, SCT, "Present")
+    CONTAINS TEXT (121106, DCM, "Comment") = "The model reported 'Pituitary' at 22.1% confidence; a clinician amended it to 'Meningioma'."
+  CONTAINS CONTAINER (125007, DCM, "Measurement Group")
+    HAS OBS CONTEXT TEXT (112039, DCM, "Tracking Identifier") = 'Study measurements'
+    HAS OBS CONTEXT UIDREF (112040, DCM, "Tracking Unique Identifier") = 2.25.30000000000000000000000000000000003
+    CONTAINS NUM (tumour_fraction, 99AEGLE, "tumour_fraction") = 3.4125 (%, UCUM)
+    CONTAINS NUM (lesions, 99AEGLE, "lesions") = 2 (1, UCUM)

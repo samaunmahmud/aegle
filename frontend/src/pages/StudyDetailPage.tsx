@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import type { PredictionView, ReviewDecision, StudyDetail, StudySummary } from "../api/types";
+import { ArchiveExport } from "../components/ArchiveExport";
 import { AiTag, PriorityTag, StatusBadge } from "../components/Badges";
 import { askColleague } from "../components/ConsultDock";
 import { Icon, SpecialtyIcon } from "../components/Icons";
@@ -302,6 +303,8 @@ export function StudyDetailPage() {
               ))}
             </section>
           )}
+
+          <ArchiveExport studyId={detail.study.id} predictions={detail.predictions} reviews={detail.reviews} />
 
           <section className="pane-section" aria-label="Review history">
             <h3>Review history</h3>
