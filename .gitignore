@@ -19,6 +19,10 @@ dataset/
 data/
 saved-model/
 *.dcm
+# ...except the two example AI reports, which hold no imaging data at all: they are Structured
+# Reports about fictional patients, and they are the specification the SR writer is tested
+# against. See docs/dicom-sr/README.md.
+!docs/dicom-sr/*.dcm
 *.zip
 *.onnx
 *.pt

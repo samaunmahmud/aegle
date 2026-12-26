@@ -23,7 +23,11 @@ public class HttpOrthancClient implements OrthancClient {
     /** Header fields kept with each image: technical only, nothing that identifies a patient. */
     static final Set<String> META_FIELDS = Set.of("Modality", "BodyPartExamined", "ViewPosition", "Laterality",
             "Rows", "Columns", "PhotometricInterpretation", "BitsStored", "PixelSpacing", "ImagerPixelSpacing",
-            "Manufacturer", "ManufacturerModelName", "SOPClassUID", "TransferSyntaxUID");
+            "Manufacturer", "ManufacturerModelName", "SOPClassUID", "TransferSyntaxUID",
+            // Which series an image belongs to. A Structured Report that references the image has
+            // to name its series, and naming the wrong one is worse than naming none: see
+            // SrReportBuilder.evidence.
+            "SeriesInstanceUID");
 
     private final RestClient http;
 

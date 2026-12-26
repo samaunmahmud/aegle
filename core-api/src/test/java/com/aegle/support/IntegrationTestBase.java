@@ -63,6 +63,8 @@ public abstract class IntegrationTestBase {
         r.add("aegle.phi.enc-key", () -> key());
         r.add("aegle.phi.hash-key", () -> key());
         r.add("aegle.worker.enabled", () -> "false");          // tests drive the worker by hand
+        r.add("aegle.stream.enabled", () -> "false");          // and the notification sweep
+        r.add("aegle.stream.heartbeat-period", () -> "1s");
         r.add("aegle.dicom.enabled", () -> "false");           // and DICOM ingestion
         r.add("aegle.worker.max-attempts", () -> "2");
         r.add("aegle.worker.retry-backoff", () -> "0s");
