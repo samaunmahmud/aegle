@@ -104,7 +104,7 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 | **Best results** | malaria cells **AUC 0.997**, colonoscopy **0.995**, colorectal tissue **0.994**, brain MRI tumour type **0.992**, chest X-ray **0.974** |
 | **Honesty checks** | every image model is compared with a "shortcut" model that sees only image size and colour; **2 models were withdrawn** after failing their checks |
 | **Speed** | a study goes from upload to AI finding on the worklist in **a few seconds** on a laptop CPU |
-| **Tests** | **204 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **91 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
+| **Tests** | **232 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **98 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
 | **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 11 database migrations |
 | **Security** | TLS on every connection, mutual TLS for DICOM, row-level security per hospital, encrypted patient identifiers, a hash-chained audit log, rate limits and a strict Content Security Policy |
 | **After release** | a drift sentinel over the clinicians' own verdicts: a **Bernoulli CUSUM** tuned to catch a ten-point fall in agreement after about 97 reviews while crying wolf about once every 2,100, with **Wilson score intervals** on every rate and a breakdown by modality, body part, patient sex and acquisition route |
@@ -396,6 +396,21 @@ The priority score is stored **with its reason**, so the "why this priority?" vi
 priority = Σ (probability of each label × urgency weight of that label) + time-waiting bonus (0.5 per hour, at most 20)
 ```
 
+### Sending findings back to the imaging archive
+
+A finding that stays inside Aegle is not there when the radiologist opens the study tomorrow on the reporting workstation — that workstation shows what the **imaging archive** holds, and the archive speaks DICOM. `GET /api/studies/{id}/dicom-sr` hands the study's findings over in the archive's own language: a DICOM **Comprehensive 3D SR** built on **TID 1500**, the pairing [IHE's AI Results profile](https://wiki.ihe.net/index.php/AI_Results) converged on. It carries the source study's own Study Instance UID, so the archive files it with the images.
+
+The point of the feature is the safety rule, not the format. An unreviewed machine finding that arrives looking like a verified result is a patient-safety problem, so the review state travels in the attributes a DICOM reader already acts on:
+
+| In Aegle | In the report |
+|---|---|
+| nothing signed off yet | `PARTIAL` / `UNVERIFIED` / `PRELIMINARY`, and no verifying observer |
+| every finding signed off | `COMPLETE` / `VERIFIED` / `FINAL`, naming the clinicians who signed |
+| a finding the clinician **rejected** | kept in the report and marked `Absent` — removing it would leave a reader believing it still stands |
+| a finding the clinician **amended** | **their** label, with the model's probability dropped and stated in words instead, because that number was the model's confidence in *its own* label |
+
+Aegle carries no DICOM toolkit — the encoder is a few hundred lines, written against Part 5 — so the committed example reports are read back in CI by **pydicom** and **highdicom**, which implement DICOM independently, and every coded concept is re-checked against pydicom's Part 16 dictionary. That check paid for itself: the SNOMED code for "Absent" taken from a reading of the specification was wrong, and the dictionary caught it before it reached a report. Full detail, and the honest limits, are in [`docs/dicom-sr`](docs/dicom-sr).
+
 ---
 
 ## The AI models
@@ -555,13 +570,17 @@ Per transaction the API sets the tenant with `SET LOCAL app.current_org_id = '<u
 
 ## Tests
 
-GitHub Actions runs all three suites on every push and pull request.
+GitHub Actions runs all four suites on every push and pull request.
 
 ```bash
-cd core-api && mvn test                                # 204 tests; real Postgres via Testcontainers (needs Docker)
+cd core-api && mvn test                                # 232 tests; real Postgres via Testcontainers (needs Docker)
 cd inference-service && .venv/bin/python -m pytest -q  # 45 tests; builds small models, no weights needed
-cd frontend && npm run lint && npm test && npm run build   # 91 tests
+cd frontend && npm run lint && npm test && npm run build   # 98 tests
 python tools/validate_fhir_examples.py docs/fhir            # the FHIR examples against the spec
+```
+
+```bash
+python tools/validate_dicom_sr.py docs/dicom-sr          # the example DICOM reports, read by pydicom and highdicom
 ```
 
 The backend tests run against the production migrations and the restricted database role, so row-level security is tested as it runs, including that one hospital can't read another's studies or consults. `inference-service/training/serving_check.py` checks a running inference service against each model's recorded held-out results.
@@ -597,6 +616,7 @@ aegle/
 - **Some models are modest.** Retinopathy grading (72% accuracy) and seizure detection (about a third of seizures caught) are useful demonstrations, not tools to rely on.
 - **Not yet a full PACS.** One image per study is viewed in the browser; multi-frame series, measurements on the image and hanging protocols are not built.
 - **Push has a floor, not an average, of 250 ms.** Changes are swept from the event log on a timer, so an event committed just after a sweep waits for the next one. Replay for a reconnecting browser is capped at 500 events; one that has been offline longer reloads instead of catching up.
+- **The DICOM report has never met a real PACS.** It is validated by two independent DICOM implementations in CI, which is not the same as an archive accepting it at an IHE Connectathon. Aegle also hands the object over rather than storing it to the archive itself.
 - **The exported signature is a record, not a cryptographic one.** The FHIR `Provenance` says which clinician verified the report and when, in the form a receiving system expects; it does not carry a digital signature over the bytes, which needs a signing key the hospital holds.
 - **AI findings travel as text, not as coded concepts.** Model labels go out in Aegle's own code system; mapping them to SNOMED CT needs a terminology server.
 

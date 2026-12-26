@@ -136,6 +136,7 @@ export const api = {
   studyHeatmap: (id: string) => requestBlob(`/api/studies/${id}/heatmap`),
   /** The report as an HL7 FHIR R4 transaction bundle, for the hospital's record system. */
   studyFhir: (id: string) => requestBlob(`/api/studies/${id}/fhir`),
+  studyDicomSr: (id: string) => requestBlob(`/api/studies/${id}/dicom-sr`),
 
   upload: async (req: UploadRequest): Promise<UploadResult> => {
     const form = new FormData();
