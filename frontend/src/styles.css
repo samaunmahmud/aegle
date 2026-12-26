@@ -5087,3 +5087,78 @@ a.consult-study:hover {
 }
 
 .drift-detail p { margin: 0; }
+
+/* Follow-ups: whether the scan somebody recommended actually arrived. */
+.followups {
+  margin-bottom: 1.1rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.followups h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+}
+
+.followups-summary {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--neutral);
+  background: var(--neutral-bg);
+  line-height: 1.5;
+}
+
+.followups-chase {
+  border-left-color: var(--urgent);
+  background: var(--urgent-bg);
+}
+
+.followups-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.followups-table th,
+.followups-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.followups-table th {
+  font-weight: 600;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.followups-table tr.followup-chase td { background: var(--urgent-bg); }
+.followups-table tr.followup-chase strong { color: var(--urgent-ink); }
+
+.followups-toggle {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.followups-limitation {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--muted);
+}

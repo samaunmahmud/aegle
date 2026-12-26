@@ -7,6 +7,7 @@ import type {
   ConsultMessage,
   ConsultThread,
   DriftReport,
+  FollowUpBoard,
   NewConsult,
   Person,
   AuditVerification,
@@ -97,6 +98,9 @@ export const api = {
 
   modelPerformance: (modelId: string) =>
     request<ModelPerformanceReport>(`/api/models/${modelId}/performance`),
+
+  /** Whether the follow-ups somebody recommended have actually arrived. */
+  followUps: () => request<FollowUpBoard>("/api/findings/follow-ups"),
 
   /** Whether the data arriving still looks like the data this version started on. */
   modelDrift: (modelId: string) => request<DriftReport>(`/api/models/${modelId}/drift`),
