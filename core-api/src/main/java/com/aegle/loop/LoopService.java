@@ -167,7 +167,9 @@ public class LoopService {
                             SELECT l.id, l.prediction_id, l.urgency, l.sent_at, l.acknowledged_at,
                                    l.follow_up_due_by, l.follow_up_note, l.follow_up_done_at,
                                    l.stood_down_at, l.reminders_sent,
-                                   u.full_name AS acknowledged_by, p.label AS finding,
+                                   u.full_name AS acknowledged_by, 
+                                   CASE WHEN aegle_answer_withheld(j.study_id) THEN 'WITHHELD_UNTIL_READ'
+                                        ELSE p.label END AS finding,
                                    s.modality || ' ' || coalesce(s.body_part, '') AS patient_label
                               FROM finding_loops l
                               JOIN predictions pr ON pr.id = l.prediction_id
@@ -221,7 +223,9 @@ public class LoopService {
                         SELECT l.id, l.prediction_id, l.urgency, l.sent_at, l.acknowledged_at,
                                l.follow_up_due_by, l.follow_up_note, l.follow_up_done_at,
                                l.stood_down_at, l.reminders_sent,
-                               u.full_name AS acknowledged_by, p.label AS finding,
+                               u.full_name AS acknowledged_by, 
+                                   CASE WHEN aegle_answer_withheld(j.study_id) THEN 'WITHHELD_UNTIL_READ'
+                                        ELSE p.label END AS finding,
                                s.modality || ' ' || coalesce(s.body_part, '') AS patient_label
                           FROM finding_loops l
                           JOIN predictions p ON p.id = l.prediction_id

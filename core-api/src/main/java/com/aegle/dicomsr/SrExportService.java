@@ -1,6 +1,7 @@
 package com.aegle.dicomsr;
 
 import com.aegle.audit.AuditService;
+import com.aegle.blindread.BlindReadService;
 import com.aegle.security.Actor;
 import com.aegle.study.StudyService;
 import com.aegle.study.StudyService.PredictionView;
@@ -45,6 +46,7 @@ public class SrExportService {
 
     public SrExport export(Actor actor, UUID studyId) {
         var detail = studies.detail(actor, studyId);
+        BlindReadService.requireShown(detail.blind());
 
         return tenantTx.executeAs(actor.orgId(), () -> {
             var references = references(studyId);

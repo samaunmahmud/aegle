@@ -1,6 +1,7 @@
 package com.aegle.study;
 
 import com.aegle.audit.AuditService;
+import com.aegle.blindread.BlindReadService;
 import com.aegle.inference.InferenceClient;
 import com.aegle.phi.PhiCipher;
 import com.aegle.security.Actor;
@@ -56,7 +57,7 @@ public class StudyService {
     public record StudyDetail(StudySummary study, Patient patient, List<PredictionView> predictions,
                               boolean hasHeatmap, List<ReviewView> reviews, List<JobView> jobs,
                               JsonNode priority, List<MeasurementView> measurements,
-                              List<MeasurementPoint> measurementHistory) {}
+                              List<MeasurementPoint> measurementHistory, BlindReadService.BlindView blind) {}
 
     public record UploadResult(UUID studyId, String status, int jobsQueued) {}
 
@@ -78,9 +79,12 @@ public class StudyService {
     private final AuditService audit;
     private final ObjectMapper json;
     private final InferenceClient inference;
+    private final BlindReadService blindReads;
 
     public StudyService(JdbcClient jdbc, TenantTx tenantTx, PhiCipher phi, ObjectStore store,
-                        AuditService audit, ObjectMapper json, InferenceClient inference) {
+                        AuditService audit, ObjectMapper json, InferenceClient inference,
+                        BlindReadService blindReads) {
+        this.blindReads = blindReads;
         this.inference = inference;
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
@@ -284,20 +288,31 @@ public class StudyService {
                     JOIN studies me ON me.id = :id
                     WHERE s.patient_id = me.patient_id AND s.modality = me.modality
                       AND s.body_part IS NOT DISTINCT FROM me.body_part
+                      AND NOT aegle_answer_withheld(s.id)
                     ORDER BY COALESCE(s.study_date, s.created_at::date), s.created_at""")
                     .param("id", studyId)
                     .query((rs, i) -> new MeasurementPoint(rs.getObject("id", UUID.class),
                             rs.getObject("study_date", LocalDate.class), rs.getObject("created_at", OffsetDateTime.class),
                             rs.getString("name"), rs.getDouble("value"), rs.getString("unit"))).list();
 
+            BlindReadService.BlindView blind = blindReads.view(studyId);
+            if (blind != null && blind.pending()) {
+                audit.record(actor.orgId(), actor.userId(), "STUDY_VIEWED", "study", studyId.toString(),
+                        Map.of("answerWithheld", true));
+                // Everything the model produced goes, measurements included. The page is told an
+                // answer exists and is being held back; it is never sent one and asked to hide it.
+                return new StudyDetail(row.getKey(), row.getValue(), List.of(), false, reviews, jobs, null,
+                        List.of(), List.of(), blind);
+            }
             audit.record(actor.orgId(), actor.userId(), "STUDY_VIEWED", "study", studyId.toString(), Map.of());
             return new StudyDetail(row.getKey(), row.getValue(), predictions, hasHeatmap, reviews, jobs, priority,
-                    measurements, history);
+                    measurements, history, blind);
         });
     }
 
     public ImageBytes heatmap(Actor actor, UUID studyId) {
         String key = tenantTx.executeAs(actor.orgId(), () -> {
+            blindReads.requireShown(studyId);
             String k = jdbc.sql("""
                     SELECT h.storage_key FROM heatmaps h JOIN predictions pr ON pr.id = h.prediction_id
                     JOIN inference_jobs j ON j.id = pr.job_id WHERE j.study_id = :id

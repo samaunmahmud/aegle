@@ -8,6 +8,7 @@ import com.aegle.notify.NotificationService;
 import com.aegle.security.CurrentUserService;
 import com.aegle.tenant.TenantTx;
 import com.aegle.web.BadRequestException;
+import com.aegle.web.ConflictException;
 import com.aegle.web.NotFoundException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -59,6 +60,12 @@ public class ReviewController {
                     WHERE pr.id = :id""")
                     .param("id", predictionId).query(UUID.class).optional()
                     .orElseThrow(() -> new NotFoundException("prediction"));
+
+            boolean withheld = jdbc.sql("SELECT aegle_answer_withheld(:study)").param("study", studyId)
+                    .query(Boolean.class).single();
+            if (withheld) {
+                throw new ConflictException("Record your own reading of this study before reviewing the AI's");
+            }
 
             UUID reviewId = jdbc.sql("""
                     INSERT INTO clinician_reviews (org_id, prediction_id, reviewer_id, decision, final_label, comment)
