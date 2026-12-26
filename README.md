@@ -558,7 +558,7 @@ Per transaction the API sets the tenant with `SET LOCAL app.current_org_id = '<u
 GitHub Actions runs all four suites on every push and pull request.
 
 ```bash
-cd core-api && mvn test                                 # 73 tests; real Postgres via Testcontainers (needs Docker)
+cd core-api && mvn test                                 # 95 tests; real Postgres via Testcontainers (needs Docker)
 cd inference-service && .venv/bin/python -m pytest -q  # 40 tests; builds small models, no weights needed
 cd frontend && npm run lint && npm test && npm run build   # 47 tests
 ```
