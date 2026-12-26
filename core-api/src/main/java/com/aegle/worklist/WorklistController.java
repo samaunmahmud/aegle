@@ -35,17 +35,31 @@ import org.springframework.web.bind.annotation.RestController;
 @ClinicianOnly
 public class WorklistController {
 
+    /**
+     * @param waitBonus    points for waiting, capped as configured
+     * @param breachClimb  points for being past the deadline, uncapped: what stops a low-scored
+     *                     study waiting for ever behind a stream of higher-scored ones
+     */
     public record Item(UUID studyId, String patientMrn, String specialty, String modality, String bodyPart,
                        String studyStatus,
-                       String state, double priorityScore, double waitBonus, double effectivePriority,
+                       String state, double priorityScore, double waitBonus, double breachClimb,
+                       double effectivePriority,
                        String urgencyClass, String topLabel, Double topProbability, OffsetDateTime slaDueAt,
                        boolean slaBreached, OffsetDateTime studyCreatedAt, String assignedTo, JsonNode priorityReason) {}
 
     public record Page(List<Item> items, long total) {}
 
-    /** Open work per specialty, for the department overview. */
+    /**
+     * Open work per specialty, for the department overview.
+     *
+     * @param longestWaitHours the longest anything in this specialty has been waiting. The average
+     *                         is the figure everyone quotes and the one that hides a starved case;
+     *                         this is the one worth watching.
+     * @param averageWaitHours the mean wait, for comparison with it
+     */
     public record SpecialtySummary(String specialty, long open, long inReview, long critical, long urgent,
-                                   long slaBreached, OffsetDateTime oldestWaitingSince) {}
+                                   long slaBreached, OffsetDateTime oldestWaitingSince,
+                                   Double longestWaitHours, Double averageWaitHours) {}
 
     private static final List<String> STATES = List.of("OPEN", "IN_REVIEW", "DONE");
 
@@ -79,10 +93,14 @@ public class WorklistController {
         Actor actor = users.require();
         return tenantTx.executeAs(actor.orgId(), () -> {
             // Waiting time is applied here, not stored, so the ranking keeps moving as cases age.
+            // Past its deadline a study climbs without a cap: see WorklistOrder for why a capped
+            // bonus alone lets a low-scored study wait for ever, which is the case the model was
+            // most likely to be wrong about.
             List<Item> items = jdbc.sql("""
                     SELECT w.study_id, w.state, w.priority_score, w.priority_reason, w.sla_due_at,
                            aegle_specialty(s.modality, s.body_part) AS specialty, s.modality, s.body_part, s.status, s.created_at, p.mrn_encrypted, u.full_name AS assignee,
-                           LEAST(:cap, EXTRACT(EPOCH FROM (now() - s.created_at)) / 3600.0 * :perHour) AS wait_bonus
+                           LEAST(:cap, EXTRACT(EPOCH FROM (now() - s.created_at)) / 3600.0 * :perHour) AS wait_bonus,
+                           GREATEST(0, EXTRACT(EPOCH FROM (now() - w.sla_due_at)) / 3600.0 * :breachClimb) AS breach_climb
                     FROM worklist_items w
                     JOIN studies s ON s.id = w.study_id
                     JOIN patients p ON p.id = s.patient_id
@@ -90,10 +108,12 @@ public class WorklistController {
                     WHERE w.state IN (:states)
                       AND (CAST(:specialty AS text) IS NULL OR aegle_specialty(s.modality, s.body_part) = :specialty)
                     ORDER BY w.priority_score
-                             + LEAST(:cap, EXTRACT(EPOCH FROM (now() - s.created_at)) / 3600.0 * :perHour) DESC,
+                             + LEAST(:cap, EXTRACT(EPOCH FROM (now() - s.created_at)) / 3600.0 * :perHour)
+                             + GREATEST(0, EXTRACT(EPOCH FROM (now() - w.sla_due_at)) / 3600.0 * :breachClimb) DESC,
                              s.created_at ASC
                     LIMIT :limit OFFSET :offset""")
                     .param("cap", triage.waitBonusCap()).param("perHour", triage.waitBonusPerHour())
+                    .param("breachClimb", WorklistOrder.BREACH_CLIMB_PER_HOUR)
                     .param("states", state).param("specialty", specialty).param("limit", limit).param("offset", offset)
                     .query((rs, i) -> item(rs)).list();
             long total = jdbc.sql("""
@@ -118,13 +138,16 @@ public class WorklistController {
                            count(*) FILTER (WHERE w.priority_reason->>'urgencyClass' = 'CRITICAL') AS critical,
                            count(*) FILTER (WHERE w.priority_reason->>'urgencyClass' = 'URGENT') AS urgent,
                            count(*) FILTER (WHERE w.sla_due_at < now()) AS breached,
-                           min(s.created_at) AS oldest
+                           min(s.created_at) AS oldest,
+                           max(EXTRACT(EPOCH FROM (now() - s.created_at)) / 3600.0) AS longest_wait,
+                           avg(EXTRACT(EPOCH FROM (now() - s.created_at)) / 3600.0) AS average_wait
                     FROM worklist_items w JOIN studies s ON s.id = w.study_id
                     WHERE w.state IN ('OPEN', 'IN_REVIEW')
                     GROUP BY 1""")
                     .query((rs, i) -> new SpecialtySummary(rs.getString("specialty"), rs.getLong("open"),
                             rs.getLong("in_review"), rs.getLong("critical"), rs.getLong("urgent"),
-                            rs.getLong("breached"), rs.getObject("oldest", OffsetDateTime.class))).list();
+                            rs.getLong("breached"), rs.getObject("oldest", OffsetDateTime.class),
+                            round(rs.getDouble("longest_wait")), round(rs.getDouble("average_wait")))).list();
             audit.record(actor.orgId(), actor.userId(), "WORKLIST_SUMMARY_VIEWED", "worklist", "*", Map.of());
             return rows;
         });
@@ -160,12 +183,13 @@ public class WorklistController {
         JsonNode reason = parse(rs.getString("priority_reason"));
         double base = round(rs.getFloat("priority_score"));
         double bonus = rs.getDouble("wait_bonus");
+        double climb = rs.getDouble("breach_climb");
         OffsetDateTime sla = rs.getObject("sla_due_at", OffsetDateTime.class);
         return new Item(rs.getObject("study_id", UUID.class),
                 phi.decrypt(rs.getBytes("mrn_encrypted"), "patients.mrn"), rs.getString("specialty"),
                 rs.getString("modality"),
                 rs.getString("body_part"), rs.getString("status"), rs.getString("state"), base, round(bonus),
-                round(base + bonus), text(reason, "urgencyClass"), text(reason, "topLabel"),
+                round(climb), round(base + bonus + climb), text(reason, "urgencyClass"), text(reason, "topLabel"),
                 reason != null && reason.has("topProbability") ? reason.get("topProbability").asDouble() : null,
                 sla, sla != null && sla.isBefore(OffsetDateTime.now()),
                 rs.getObject("created_at", OffsetDateTime.class), rs.getString("assignee"), reason);
