@@ -5001,3 +5001,89 @@ a.consult-study:hover {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+
+/* Has the ground moved? Label-free drift, under the agreement figures it cannot replace. */
+.drift {
+  border-top: 1px solid var(--border);
+  padding: 0.9rem 1rem 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.drift h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.drift-summary {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--neutral);
+  background: var(--neutral-bg);
+  line-height: 1.5;
+}
+
+.drift-moved .drift-summary {
+  border-left-color: var(--urgent);
+  background: var(--urgent-bg);
+}
+
+.drift-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.drift-table th,
+.drift-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.drift-table th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.drift-table tr.drift-flagged td {
+  background: var(--urgent-bg);
+}
+
+.drift-mark {
+  display: inline-flex;
+  vertical-align: -0.15em;
+  margin-right: 0.35rem;
+  color: var(--urgent-ink);
+}
+
+.drift-counts {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.drift-toggle {
+  justify-self: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.drift-detail {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.drift-detail p { margin: 0; }

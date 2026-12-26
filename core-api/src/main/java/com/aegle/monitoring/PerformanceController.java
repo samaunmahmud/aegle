@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class PerformanceController {
 
     private final PerformanceService performance;
+    private final DriftService drift;
     private final CurrentUserService users;
 
-    public PerformanceController(PerformanceService performance, CurrentUserService users) {
+    public PerformanceController(PerformanceService performance, DriftService drift, CurrentUserService users) {
         this.performance = performance;
+        this.drift = drift;
         this.users = users;
     }
 
@@ -36,5 +38,23 @@ public class PerformanceController {
     @GetMapping("/versions/{modelVersionId}/performance")
     public PerformanceService.Report version(@PathVariable UUID modelVersionId) {
         return performance.report(users.require(), modelVersionId);
+    }
+
+    /**
+     * Whether the data arriving still looks like the data this version started on.
+     *
+     * <p>Uses no outcomes at all, so it answers before anybody knows whether a prediction was
+     * right. It cannot say the model got worse — only that the conditions have moved, which is a
+     * reason to read the performance report above it.
+     */
+    @GetMapping("/{modelId}/drift")
+    public DriftService.DriftReport activeVersionDrift(@PathVariable UUID modelId) {
+        return drift.activeVersion(users.require(), modelId);
+    }
+
+    /** A particular version, including one that has since been replaced. */
+    @GetMapping("/versions/{modelVersionId}/drift")
+    public DriftService.DriftReport versionDrift(@PathVariable UUID modelVersionId) {
+        return drift.report(users.require(), modelVersionId);
     }
 }

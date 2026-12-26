@@ -5,7 +5,9 @@ import { api } from "../api/client";
 import type { CalibrationReport, ModelPerformanceReport, Sentinel, SentinelState } from "../api/types";
 
 vi.mock("../api/client", () => ({
-  api: { modelPerformance: vi.fn() },
+  // LiveAgreement renders GroundMoved, which asks for drift. It is stubbed to reject so these
+  // tests stay about the agreement figures; GroundMoved has its own tests.
+  api: { modelPerformance: vi.fn(), modelDrift: vi.fn(() => Promise.reject(new Error("not under test"))) },
   ApiError: class extends Error {},
 }));
 
