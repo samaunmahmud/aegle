@@ -20,6 +20,12 @@ There is no path that infers acknowledgement from:
 Each of those is a guess dressed as an audit trail. The only endpoint that acknowledges a loop is
 one the acknowledging person calls themselves.
 
+## One loop per finding
+
+A loop opens for the label the model put first, and only if that label is critical or urgent. The
+model also scores every label it did not choose. Those are not findings, and an alert about
+pneumonia on a scan read as normal teaches people to stop reading alerts.
+
 ## Silence escalates on a clock
 
 Silence is the failure mode, and silence does not raise its own alarm.

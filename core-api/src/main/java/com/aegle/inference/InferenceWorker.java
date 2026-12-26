@@ -195,7 +195,10 @@ public class InferenceWorker {
                 // A finding that needs somebody now gets a loop the moment it exists. Opening it
                 // here rather than when a clinician happens to look is the point: the clock has
                 // to start when the finding does, not when somebody notices it.
-                if (!"ROUTINE".equals(urgency)) {
+                //
+                // Only the top label is the finding. The model scores every label it knows, so the
+                // rest include what it ruled out, and chasing those buries the real ones.
+                if (id.equals(topPredictionId) && !"ROUTINE".equals(urgency)) {
                     jdbc.sql("""
                             INSERT INTO finding_loops (org_id, prediction_id, urgency)
                             VALUES (:org, :prediction, :urgency)
