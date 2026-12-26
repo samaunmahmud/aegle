@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import type { PredictionView, ReviewDecision, StudyDetail, StudySummary } from "../api/types";
 import { ArchiveExport } from "../components/ArchiveExport";
+import { BlindReadForm, BlindReadNote } from "../components/BlindRead";
 import { AiTag, PriorityTag, StatusBadge } from "../components/Badges";
 import { askColleague } from "../components/ConsultDock";
 import { Icon, SpecialtyIcon } from "../components/Icons";
@@ -30,10 +31,9 @@ export function StudyDetailPage() {
     const revoke: string[] = [];
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let heatmapLoaded = false;
 
     // A study opened straight after upload is still in the AI pipeline: follow it until it
-    // is ready (or fails), then fetch the explanation, so findings appear without a reload.
+    // is ready (or fails), so findings appear without a reload.
     async function poll(first: boolean) {
       try {
         const d = await api.study(id!);
@@ -43,12 +43,6 @@ export function StudyDetailPage() {
           const url = URL.createObjectURL(await api.studyImage(id!));
           revoke.push(url);
           if (!cancelled) setImageUrl(url);
-        }
-        if (d.hasHeatmap && !heatmapLoaded) {
-          heatmapLoaded = true;
-          const hmUrl = URL.createObjectURL(await api.studyHeatmap(id!));
-          revoke.push(hmUrl);
-          if (!cancelled) setHeatmapUrl(hmUrl);
         }
         if (["QUEUED", "ANALYZING"].includes(d.study.status)) timer = setTimeout(() => poll(false), 1200);
       } catch (e) {
@@ -63,6 +57,28 @@ export function StudyDetailPage() {
       revoke.forEach((u) => URL.revokeObjectURL(u));
     };
   }, [id]);
+
+  // The heatmap follows the study rather than the first load, because it can arrive later: when
+  // the model finishes, or when a blind reading is sealed and the answer may be shown.
+  const heatmapReady = detail?.study.id === id && detail?.hasHeatmap;
+  useEffect(() => {
+    if (!id || !heatmapReady) return;
+    let url: string | undefined;
+    let cancelled = false;
+    api
+      .studyHeatmap(id)
+      .then((blob) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(blob);
+        setHeatmapUrl(url);
+      })
+      .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : "Failed to load the AI overlay"));
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+      setHeatmapUrl(null);
+    };
+  }, [id, heatmapReady]);
 
   // Earlier studies of the same examination for this patient, newest first, found by the
   // server. Only the list is fetched; a prior's image loads (and is audited) when asked for.
@@ -106,6 +122,7 @@ export function StudyDetailPage() {
     );
 
   const { study, patient } = detail;
+  const withheld = detail.blind?.pending ?? false;
   const reviewedIds = new Set(detail.reviews.map((r) => r.predictionId));
   const specialty = specialtyById(study.specialty);
   const years = age(patient.dob);
@@ -230,12 +247,16 @@ export function StudyDetailPage() {
         <aside className="findings-pane" aria-label="AI findings and review">
           <div className="pane-head">
             <h2>
-              <AiTag /> AI findings
+              {withheld ? "Your reading" : <><AiTag /> AI findings</>}
             </h2>
-            <span className="pane-sub">Suggestions until signed</span>
+            <span className="pane-sub">{withheld ? "Before the AI's" : "Suggestions until signed"}</span>
           </div>
 
-          {byModel.length === 0 ? (
+          {detail.blind && !withheld && <BlindReadNote blind={detail.blind} />}
+
+          {detail.blind && withheld ? (
+            <BlindReadForm studyId={id} options={detail.blind.options} onOpened={() => api.study(id).then(setDetail)} />
+          ) : byModel.length === 0 ? (
             <div className="pane-empty">
               {study.status === "RECEIVED" ? (
                 "No AI model is deployed for this examination."
@@ -255,6 +276,7 @@ export function StudyDetailPage() {
                 key={outputs[0].id}
                 outputs={outputs}
                 priority={outputs[0].id === byModel[0][0].id ? detail.priority : undefined}
+                readBlind={detail.blind != null}
                 alreadyReviewed={reviewedIds.has(outputs[0].id)}
                 onReviewed={() => api.study(id).then(setDetail)}
               />
@@ -305,9 +327,13 @@ export function StudyDetailPage() {
             </section>
           )}
 
-          <RecordSystemExport detail={detail} />
-
-          <ArchiveExport studyId={detail.study.id} predictions={detail.predictions} reviews={detail.reviews} />
+          {/* The server refuses to export a report whose answer is still held back. */}
+          {!withheld && (
+            <>
+              <RecordSystemExport detail={detail} />
+              <ArchiveExport studyId={detail.study.id} predictions={detail.predictions} reviews={detail.reviews} />
+            </>
+          )}
 
           <section className="pane-section" aria-label="Review history">
             <h3>Review history</h3>
@@ -337,16 +363,20 @@ export function StudyDetailPage() {
 function ModelFinding({
   outputs,
   priority,
+  readBlind,
   alreadyReviewed,
   onReviewed,
 }: {
   outputs: PredictionView[];
   priority?: unknown;
+  readBlind: boolean;
   alreadyReviewed: boolean;
   onReviewed: () => void;
 }) {
   const top = outputs[0];
-  const [decision, setDecision] = useState<ReviewDecision>("ACCEPT");
+  // After a blind read nothing is chosen in advance. Whether the reader moves to the AI's answer is
+  // what is being counted, and a form that opens on "Agree" would be doing some of the moving.
+  const [decision, setDecision] = useState<ReviewDecision | null>(readBlind ? null : "ACCEPT");
   const [finalLabel, setFinalLabel] = useState("");
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -356,6 +386,7 @@ function ModelFinding({
   const pct = top.probability * 100;
 
   async function submitReview() {
+    if (!decision) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -450,7 +481,7 @@ function ModelFinding({
           <textarea placeholder="Comment for the report (optional)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} aria-label="Comment" />
           {error && <p className="error-text">{error}</p>}
           <div className="toolbar">
-            <button onClick={submitReview} disabled={submitting || (decision === "MODIFY" && !finalLabel)}>
+            <button onClick={submitReview} disabled={submitting || !decision || (decision === "MODIFY" && !finalLabel)}>
               {submitting ? "Signing…" : "Sign review"}
             </button>
             <button className="secondary" type="button" onClick={() => setOpen(false)}>

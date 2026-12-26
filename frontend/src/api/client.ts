@@ -2,6 +2,8 @@ import { freshToken } from "../auth/keycloak";
 import type { Specialty } from "../specialties";
 import type {
   AuditEntry,
+  BlindReadResults,
+  BlindView,
   ConsultBox,
   ConsultDetail,
   ConsultMessage,
@@ -104,6 +106,31 @@ export const api = {
 
   /** Whether the data arriving still looks like the data this version started on. */
   modelDrift: (modelId: string) => request<DriftReport>(`/api/models/${modelId}/drift`),
+
+  /** What reading a random share of this model's studies blind has shown. */
+  blindReads: (modelId: string) => request<BlindReadResults>(`/api/models/${modelId}/blind-reads`),
+
+  setBlindShare: (modelId: string, share: number) =>
+    request<BlindReadResults>(`/api/models/${modelId}/blind-reads`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ share }),
+    }),
+
+  /** Seals the clinician's own reading. Only then does the server hand over the AI's. */
+  blindRead: (studyId: string, label: string) =>
+    request<BlindView>(`/api/studies/${studyId}/blind-read`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label }),
+    }),
+
+  openEarly: (studyId: string, reason: string) =>
+    request<BlindView>(`/api/studies/${studyId}/blind-read/open-early`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    }),
 
   setModelEnabled: (modelId: string, enabled: boolean) =>
     request<{ modelId: string; enabled: boolean }>(`/api/models/${modelId}/enabled`, {

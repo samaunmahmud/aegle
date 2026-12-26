@@ -5189,3 +5189,213 @@ a.consult-study:hover {
   background: var(--urgent-bg);
   color: var(--urgent-ink);
 }
+
+/* Blind reads: the clinician's own reading, taken before the AI's answer is shown. */
+.blind-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.blind-form p,
+.blind-note {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.blind-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.blind-form legend {
+  padding: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.blind-form fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--rr-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.blind-form fieldset label.on {
+  border-color: #f29bb6;
+  background: var(--rr-raise);
+}
+
+.blind-form fieldset input {
+  width: auto;
+  margin: 0;
+  accent-color: #f29bb6;
+}
+
+.blind-form > .link-button {
+  justify-self: start;
+}
+
+.blind-early {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.blind-note .pane-sub {
+  display: block;
+}
+
+.blind-panel {
+  border-top: 1px solid var(--border);
+  padding: 0.9rem 1rem 1rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.blind-panel h3,
+.blind-panel p {
+  margin: 0;
+}
+
+.blind-panel h3 {
+  font-size: 0.95rem;
+}
+
+.blind-summary {
+  line-height: 1.5;
+}
+
+.blind-attention .blind-summary {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--urgent-bg);
+}
+
+.blind-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  font-size: 0.875rem;
+}
+
+.blind-share select {
+  width: auto;
+}
+
+.blind-rates {
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.875rem;
+}
+
+.blind-rate,
+.blind-scale {
+  display: grid;
+  grid-template-columns: 7rem minmax(6rem, 1fr) 15rem;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.blind-track {
+  position: relative;
+  height: 14px;
+}
+
+.blind-track::before {
+  content: "";
+  position: absolute;
+  inset: 6.5px 0 auto;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.blind-interval {
+  position: absolute;
+  top: 5px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ai-ink);
+  opacity: 0.45;
+}
+
+.blind-dot {
+  position: absolute;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--ai-ink);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.blind-ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.blind-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.7rem 1.2rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.blind-facts dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.blind-facts dd {
+  margin: 0.1rem 0 0;
+  font-weight: 600;
+}
+
+.blind-facts dd .cell-secondary {
+  font-weight: 400;
+}
+
+.blind-bounds {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 34rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.blind-bounds input {
+  width: 100%;
+  padding: 0;
+  accent-color: var(--ai-ink);
+}
+
+.blind-panel details {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.blind-panel details p {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .blind-rate,
+  .blind-scale {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+
+  .blind-scale > span:empty {
+    display: none;
+  }
+}

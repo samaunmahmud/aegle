@@ -146,7 +146,7 @@ export function ImageViewer({ imageUrl, heatmapUrl, recording, aiViewLabel, corn
             )}
           </>
         ) : (
-          <span className="viewer-note">No AI overlay for this study</span>
+          <span className="viewer-note">No AI overlay to show</span>
         )}
         <span className="appbar-spacer" />
         <button className={`tool${help ? " on" : ""}`} onClick={() => setHelp((v) => !v)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">

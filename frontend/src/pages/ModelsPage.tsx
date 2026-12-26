@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { ModelEntry } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { BlindReadPanel } from "../components/BlindReadPanel";
 import { Icon, SpecialtyIcon } from "../components/Icons";
 import { LiveAgreement } from "../components/LiveAgreement";
 import { ModelPerformance } from "../components/ModelPerformance";
@@ -138,6 +139,7 @@ function ModelCard({ model, onToggle, canToggle }: { model: ModelEntry; onToggle
         </div>
       </div>
       <LiveAgreement modelId={model.id} hasActiveVersion={Boolean(model.activeVersion)} />
+      {model.activeVersion && <BlindReadPanel modelId={model.id} modelName={model.name} canSet={canToggle} />}
       {test && (test["confusion"] || test["per_class"]) ? (
         <details className="perf">
           <summary>Performance on held-out patients: confusion matrix and per-class results</summary>
