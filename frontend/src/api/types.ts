@@ -224,6 +224,164 @@ export interface SpecialtySummary {
   oldestWaitingSince: string | null;
 }
 
+/** A rate with the 95% Wilson interval round it; rate is NaN when nothing has been reviewed. */
+export interface AgreementRate {
+  agreed: number;
+  reviewed: number;
+  rate: number | null;
+  low: number | null;
+  high: number | null;
+}
+
+export type SentinelState = "TOO_SOON" | "STEADY" | "WATCH" | "ALERT";
+
+export interface Sentinel {
+  state: SentinelState;
+  score: number;
+  limit: number;
+  signalledAt: number;
+  reviewed: number;
+  baseline: number;
+  watchingFor: number;
+  summary: string;
+}
+
+export interface AgreementSubgroup {
+  dimension: string;
+  value: string;
+  rate: AgreementRate;
+  belowBaseline: boolean;
+}
+
+/** One bin of the reliability curve: what the model claimed, against what actually happened. */
+export interface CalibrationBin {
+  from: number;
+  to: number;
+  count: number;
+  /** The mean probability the model gave in this bin. */
+  confidence: number;
+  /** The share the clinicians confirmed: where the model actually sits. */
+  observed: number;
+}
+
+/**
+ * Whether a model's confidence means what it says, here.
+ *
+ * The models are temperature-scaled when they are trained, but that fit belongs to the training
+ * data. A hospital with different scanners and patients is a different distribution, so this is
+ * measured again against the clinicians' own verdicts.
+ */
+export interface CalibrationReport {
+  reviews: number;
+  /** Empty bins are left out rather than drawn as zero. */
+  bins: CalibrationBin[];
+  /** ECE: the gap between confidence and outcome, weighted by bin size. */
+  expectedError: number;
+  /** MCE: the worst single bin, which is what a safety case turns on. */
+  maximumError: number;
+  brier: number;
+  reliability: number;
+  /** How much the model separates cases at all. A calibrated model with none is useless. */
+  resolution: number;
+  uncertainty: number;
+  /** The fitted correction, or null when there are too few reviews to fit one. */
+  temperature: number | null;
+  /** The error the correction would leave behind, or null with no temperature. */
+  errorAfter: number | null;
+  overconfident: boolean;
+  summary: string;
+}
+
+/** How a model version has done since it went live, from the clinicians' own verdicts. */
+/**
+ * Whether the data arriving still looks like the data the version started on.
+ *
+ * Uses no outcomes at all, so it answers before anybody knows whether a prediction was right. It
+ * cannot say the model got worse — only that the conditions have moved.
+ */
+/**
+ * Whether the follow-ups somebody recommended have actually arrived.
+ *
+ * Asks the imaging record rather than a person, because the person who would tick the box is not
+ * in the room when the scan happens. It never says a follow-up did not happen — only that no such
+ * study has arrived on this record, which is a fact about the record rather than the patient.
+ */
+export interface FollowUpBoard {
+  outstanding: FollowUp[];
+  happened: number;
+  waiting: number;
+  /** Passed their date with nothing arriving here. */
+  chase: number;
+  /** Written without an interval, so nothing can be checked against them. */
+  noDateGiven: number;
+  summary: string;
+  limitation: string;
+}
+
+export interface FollowUp {
+  loopId: string;
+  patientId: string;
+  label: string;
+  urgency: string;
+  recommendedOn: string | null;
+  dueBy: string;
+  modality: string | null;
+  bodyPart: string | null;
+  note: string | null;
+  state: "HAPPENED" | "WAITING" | "NOT_ON_THIS_RECORD" | "NO_DATE_GIVEN";
+  arrivedOn: string | null;
+  daysLate: number;
+  plain: string;
+}
+
+export interface DriftReport {
+  modelName: string;
+  version: string;
+  /** How many studies the baseline rests on. */
+  baselineFrom: number;
+  report: {
+    features: DriftFeature[];
+    /** How many survived the correction for testing several features at once. */
+    flagged: number;
+    tested: number;
+    live: number;
+    /** False when too few studies have arrived to test anything. */
+    enough: boolean;
+    summary: string;
+    /** Stated on every report, because the thing it cannot say is what a reader will assume. */
+    limitation: string;
+  };
+  baselineNote: string;
+}
+
+export interface DriftFeature {
+  name: string;
+  kind: "NUMBER" | "CATEGORY";
+  /** KS's D for a number, chi-squared for a category. */
+  statistic: number;
+  pValue: number;
+  /** The Population Stability Index, or null where there is nothing to compare. */
+  psi: number | null;
+  reference: number;
+  live: number;
+  flagged: boolean;
+  note: string;
+}
+
+export interface ModelPerformanceReport {
+  modelName: string;
+  version: string;
+  baseline: number | null;
+  baselineSource: string;
+  overall: AgreementRate;
+  sentinel: Sentinel | null;
+  subgroups: AgreementSubgroup[];
+  calibration: CalibrationReport;
+  firstReview: string | null;
+  lastReview: string | null;
+  note: string;
+}
+
 export interface ModelEntry {
   id: string;
   name: string;

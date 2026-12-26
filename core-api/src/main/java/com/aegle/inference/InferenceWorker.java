@@ -185,12 +185,24 @@ public class InferenceWorker {
                 if (topPredictionId == null) {
                     topPredictionId = id;   // predictions arrive sorted, highest probability first
                 }
+                String urgency = triage.urgencyOf(p.label()).name();
                 jdbc.sql("""
                         INSERT INTO predictions (id, org_id, job_id, label, probability, urgency_class, raw_output)
                         VALUES (:id, :org, :job, :label, :p, :urgency, CAST(:raw AS jsonb))""")
                         .param("id", id).param("org", orgId).param("job", job.id()).param("label", p.label())
-                        .param("p", p.probability()).param("urgency", triage.urgencyOf(p.label()).name())
+                        .param("p", p.probability()).param("urgency", urgency)
                         .param("raw", rawOutput).update();
+                // A finding that needs somebody now gets a loop the moment it exists. Opening it
+                // here rather than when a clinician happens to look is the point: the clock has
+                // to start when the finding does, not when somebody notices it.
+                if (!"ROUTINE".equals(urgency)) {
+                    jdbc.sql("""
+                            INSERT INTO finding_loops (org_id, prediction_id, urgency)
+                            VALUES (:org, :prediction, :urgency)
+                            ON CONFLICT (prediction_id) DO NOTHING""")
+                            .param("org", orgId).param("prediction", id).param("urgency", urgency)
+                            .update();
+                }
             }
             if (heatmapKey != null) {
                 jdbc.sql("""

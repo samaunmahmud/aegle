@@ -41,7 +41,7 @@
 - **What it is:** a web app a hospital department runs on its own servers. Scans arrive from the scanners (DICOM) or by upload, an AI model reads each one in seconds, and the case lands on a **worklist ranked by urgency** instead of arrival time.
 - **Who it's for:** radiologists, pathologists, cardiologists and other doctors who read images and recordings, the juniors who need a second opinion, and the governance teams who must prove who saw what.
 - **What makes it different:** the AI is never a black box and never has the last word. Every ranking can be explained, every model shows where it fails, every finding needs a clinician's signature, and every read of patient data is written to a tamper-evident audit log.
-- **What it's built from:** a Spring Boot API, a Python/PyTorch inference service, a React front end, PostgreSQL with row-level security, Keycloak for sign-in, Orthanc for DICOM, MinIO for images, TLS on every connection, and ~200 automated tests in CI.
+- **What it's built from:** a Spring Boot API, a Python/PyTorch inference service, a React front end, PostgreSQL with row-level security, Keycloak for sign-in, Orthanc for DICOM, MinIO for images, TLS on every connection, and 300+ automated tests in CI.
 
 ## Contents
 
@@ -78,10 +78,11 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 
 1. **A scan arrives.** From a scanner over DICOM (mutual TLS), or dragged into the browser. Patient identifiers are encrypted the moment they are stored.
 2. **The right AI model reads it.** Each model is registered for a modality and body part, so a chest X-ray goes to the pneumonia model and a blood smear to the malaria model. It returns probabilities, a heatmap of where it looked, and the exact model version and weights hash.
-3. **It joins the worklist by urgency, on every open screen at once.** A priority score built from *probability × clinical urgency + time waiting* ranks the case, and the department's screens are told as soon as the finding is committed rather than at the next refresh. Critical findings raise an alert that stays until someone acknowledges it.
+3. **It joins the worklist by urgency, on every open screen at once.** A priority score built from *probability × clinical urgency + time waiting* ranks the case, and the department's screens are told as soon as the finding is committed rather than at the next refresh. Critical findings raise an alert that stays until someone acknowledges it. Past its deadline a case climbs without a cap, so nothing the model scored low can be left behind a stream of cases it scored higher — the study the model was wrong about is exactly the one that would otherwise wait longest. The worst case is arithmetic, not hope: [docs/worklist.md](docs/worklist.md) has the bound for each urgency class.
 4. **A clinician reads it in a reading-room viewer.** Zoom, pan, contrast, invert, the AI overlay, comparison with the patient's earlier scans, and a "why this priority?" breakdown.
 5. **Unsure? Ask a colleague.** A consult panel on every page sends the question to a named consultant or anyone on duty, linked to the study.
 6. **The clinician signs.** Agree, amend or disagree. The AI's output only becomes part of the record once a clinician has signed it, and every step is in the audit log.
+7. **The report goes to the hospital's record system.** One click exports it as an HL7 FHIR R4 bundle, carrying the model that made each finding and the signature of the clinician who verified it. A report nobody has signed yet leaves marked preliminary, and says in words that it must not be acted on as a verified result.
 
 ## Who it helps
 
@@ -103,9 +104,15 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 | **Best results** | malaria cells **AUC 0.997**, colonoscopy **0.995**, colorectal tissue **0.994**, brain MRI tumour type **0.992**, chest X-ray **0.974** |
 | **Honesty checks** | every image model is compared with a "shortcut" model that sees only image size and colour; **2 models were withdrawn** after failing their checks |
 | **Speed** | a study goes from upload to AI finding on the worklist in **a few seconds** on a laptop CPU |
-| **Tests** | **89 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **63 frontend** (Vitest) — 197 in all, run by GitHub Actions on every push |
-| **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 8 database migrations |
+| **Tests** | **204 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **91 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
+| **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 11 database migrations |
 | **Security** | TLS on every connection, mutual TLS for DICOM, row-level security per hospital, encrypted patient identifiers, a hash-chained audit log, rate limits and a strict Content Security Policy |
+| **After release** | a drift sentinel over the clinicians' own verdicts: a **Bernoulli CUSUM** tuned to catch a ten-point fall in agreement after about 97 reviews while crying wolf about once every 2,100, with **Wilson score intervals** on every rate and a breakdown by modality, body part, patient sex and acquisition route |
+| **Did anybody get it?** | A critical or urgent finding opens a loop the moment the prediction is written, and it shuts only when a **named person** says, at a recorded time, that they have it: a filed report, an opened worklist and a confident model are none of them acknowledgement, and there is deliberately no path that infers one. Silence escalates on a clock, and a recommended follow-up is a date rather than a sentiment, so the loop shuts when the follow-up happens rather than when somebody reads about it. [docs/closing-the-loop.md](docs/closing-the-loop.md) |
+| **Has the ground moved?** | The sentinel above needs an outcome for every case, which arrives late and comes from a clinician who was shown the prediction first — so it can read healthy while the model gets worse. This needs no outcomes at all: a **two-sample Kolmogorov–Smirnov** test on the model's own confidence and **Pearson's chi-squared** on modality, body part, acquisition route, patient sex and assigned urgency, against the first 300 studies this site put through the version. Flags survive **Benjamini–Hochberg**, because six features at one in twenty cry wolf often enough to get a tool switched off. It says the validation no longer covers what is arriving, and refuses to say the model got worse, because without labels it cannot know. [docs/has-the-ground-moved.md](docs/has-the-ground-moved.md) |
+| **Did the follow-up arrive?** | The loops above shut when a person ticks a box, and nobody ticks it: the follow-up is somebody else's appointment months away. Worse, routine findings open no loop at all — and incidental findings live exactly there, with published cohorts putting **36.6% lost to follow-up within a year**. So this asks the imaging record instead: has a study of the right kind arrived for this patient, in the window? It allows 60 days early (a six-month scan at five months is the follow-up) and 30 days late (appointments slip), and the scan that found the thing is never its own follow-up. It will not say a follow-up did not happen — it cannot know that — only that no such study arrived **here**, which is a fact about the record rather than the patient. [docs/did-the-follow-up-arrive.md](docs/did-the-follow-up-arrive.md) |
+| **Is the confidence honest?** | the worklist is ordered by the model's probability, so that probability is checked against this hospital's own reviews: a reliability curve, expected and maximum calibration error, the Brier score split into reliability, resolution and uncertainty, and a **temperature** fitted by minimising log loss on site. Resolution is shown beside the error because a model that predicts the base rate every time is perfectly calibrated and useless. Below 100 reviews it fits nothing and says so |
+| **Interoperability** | signed reports leave as **HL7 FHIR R4** (DiagnosticReport, Observation, ImagingStudy, Device, Provenance), checked in CI against the published structure definitions |
 
 ---
 
@@ -254,6 +261,8 @@ Every model's held-out results, training data and licence, intended use and know
 Each card opens the evidence as charts: a confusion matrix you can hover, sensitivity and precision per class, and the model against the "shortcut" baseline. Weaknesses are shown, not hidden: the skin model, for example, misses about a third of melanomas.
 
 ![Performance charts for the retinopathy model: confusion matrix, per-class sensitivity and precision, and the shortcut baseline](docs/screenshots/model-performance.webp)
+
+Those are the figures from before release. Below them, each card carries the only thing on the page that can say the model has changed *since*: how often the clinicians here have accepted its findings, with the interval round it, split by modality, body part, patient sex and how the study arrived — and a drift sentinel that signals when agreement falls away from the rate the version was approved at. The limit is tuned so that a model holding its rate cries wolf about once every 2,100 reviews while a ten-point drop is caught after about 97; [docs/monitoring.md](docs/monitoring.md) shows the working. Agreement is not accuracy, and the panel says so where it cannot be missed: the clinician has already seen what the model said, so a fall is a reason to go and look, not a measurement of harm.
 
 ### 11. Command palette
 
@@ -464,6 +473,8 @@ The research behind the interface: the NHS Common User Interface guidance for pa
 | **A shortcut baseline for every model** | High accuracy can come from the scanner, not the disease. Comparing with a model that can't see anatomy catches that. |
 | **Audit reads, not just writes** | In healthcare, *who looked* matters as much as who changed something. The UI is designed to avoid needless reads: priors load on request, the dashboard shares one summary. |
 | **Consults link a study, never copy it** | The conversation can be shared without spreading identifiers; opening the study is access-controlled and audited like any other read. |
+| **FHIR export built by hand, not with HAPI** | One endpoint does not justify tens of megabytes of generated resource classes in the service image. Instead the bundle is plain Java, and two example bundles in [`docs/fhir`](docs/fhir) are validated in CI against the published FHIR structure definitions, with a test that fails if the exporter stops producing them. |
+| **An unsigned finding can never look signed** | IHE's AI Results profile exists because an unreviewed machine finding arriving as a verified result is a patient-safety problem. So an unreviewed finding exports as `preliminary`, a rejected one as `entered-in-error` and out of the report's results, and the report only becomes `final` — which FHIR defines as verified by an authorized person — once every finding has a clinician's verdict. |
 | **Dark theme as its own palette** | Reading rooms are dim. Each dark colour is chosen and contrast-checked, not inverted. |
 
 ---
@@ -547,9 +558,10 @@ Per transaction the API sets the tenant with `SET LOCAL app.current_org_id = '<u
 GitHub Actions runs all three suites on every push and pull request.
 
 ```bash
-cd core-api && mvn test                                 # 73 tests; real Postgres via Testcontainers (needs Docker)
-cd inference-service && .venv/bin/python -m pytest -q  # 40 tests; builds small models, no weights needed
-cd frontend && npm run lint && npm test && npm run build   # 40 tests
+cd core-api && mvn test                                # 204 tests; real Postgres via Testcontainers (needs Docker)
+cd inference-service && .venv/bin/python -m pytest -q  # 45 tests; builds small models, no weights needed
+cd frontend && npm run lint && npm test && npm run build   # 91 tests
+python tools/validate_fhir_examples.py docs/fhir            # the FHIR examples against the spec
 ```
 
 The backend tests run against the production migrations and the restricted database role, so row-level security is tested as it runs, including that one hospital can't read another's studies or consults. `inference-service/training/serving_check.py` checks a running inference service against each model's recorded held-out results.
@@ -585,14 +597,17 @@ aegle/
 - **Some models are modest.** Retinopathy grading (72% accuracy) and seizure detection (about a third of seizures caught) are useful demonstrations, not tools to rely on.
 - **Not yet a full PACS.** One image per study is viewed in the browser; multi-frame series, measurements on the image and hanging protocols are not built.
 - **Push has a floor, not an average, of 250 ms.** Changes are swept from the event log on a timer, so an event committed just after a sweep waits for the next one. Replay for a reconnecting browser is capped at 500 events; one that has been offline longer reloads instead of catching up.
+- **The exported signature is a record, not a cryptographic one.** The FHIR `Provenance` says which clinician verified the report and when, in the form a receiving system expects; it does not carry a digital signature over the bytes, which needs a signing key the hospital holds.
+- **AI findings travel as text, not as coded concepts.** Model labels go out in Aegle's own code system; mapping them to SNOMED CT needs a terminology server.
 
 ## What's next
 
 1. **Echocardiography, leukaemia and glaucoma models**, waiting on data access (data-use agreements and a glaucoma dataset without acquisition shortcuts).
 2. **External validation** of each model on data from a different hospital, with drift monitoring once live.
-3. **HL7 FHIR** export of signed reports to the hospital's record system.
-4. **A hosted demo** with real certificates.
-5. **Sweeping old notification events** on a schedule, and acknowledged delivery per event.
+3. **A cryptographic signature** on the exported report. The bundle records who verified it and when; signing the bytes themselves needs a key the hospital holds.
+4. **Model labels mapped to SNOMED CT**, so a receiving system can act on a finding rather than read it. That needs a terminology server; today the labels travel as the models' own words in Aegle's own code system.
+5. **A hosted demo** with real certificates.
+6. **Sweeping old notification events** on a schedule, and acknowledged delivery per event.
 
 ## Data and image credits
 

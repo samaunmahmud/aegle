@@ -6,12 +6,15 @@ import type {
   ConsultDetail,
   ConsultMessage,
   ConsultThread,
+  DriftReport,
+  FollowUpBoard,
   NewConsult,
   Person,
   AuditVerification,
   DicomSource,
   Me,
   ModelEntry,
+  ModelPerformanceReport,
   SpecialtySummary,
   StudyDetail,
   StudySummary,
@@ -93,6 +96,15 @@ export const api = {
 
   worklistSummary: () => request<SpecialtySummary[]>("/api/worklist/summary"),
 
+  modelPerformance: (modelId: string) =>
+    request<ModelPerformanceReport>(`/api/models/${modelId}/performance`),
+
+  /** Whether the follow-ups somebody recommended have actually arrived. */
+  followUps: () => request<FollowUpBoard>("/api/findings/follow-ups"),
+
+  /** Whether the data arriving still looks like the data this version started on. */
+  modelDrift: (modelId: string) => request<DriftReport>(`/api/models/${modelId}/drift`),
+
   setModelEnabled: (modelId: string, enabled: boolean) =>
     request<{ modelId: string; enabled: boolean }>(`/api/models/${modelId}/enabled`, {
       method: "PUT",
@@ -122,6 +134,8 @@ export const api = {
 
   studyImage: (id: string) => requestBlob(`/api/studies/${id}/image`),
   studyHeatmap: (id: string) => requestBlob(`/api/studies/${id}/heatmap`),
+  /** The report as an HL7 FHIR R4 transaction bundle, for the hospital's record system. */
+  studyFhir: (id: string) => requestBlob(`/api/studies/${id}/fhir`),
 
   upload: async (req: UploadRequest): Promise<UploadResult> => {
     const form = new FormData();
