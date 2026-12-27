@@ -1,6 +1,7 @@
 package com.aegle.fhir;
 
 import com.aegle.audit.AuditService;
+import com.aegle.blindread.BlindReadService;
 import com.aegle.security.Actor;
 import com.aegle.study.StudyService;
 import com.aegle.tenant.TenantTx;
@@ -40,6 +41,7 @@ public class FhirExportService {
     /** The study's report as a FHIR R4 transaction Bundle. */
     public Map<String, Object> bundle(Actor actor, UUID studyId) {
         StudyService.StudyDetail detail = studies.detail(actor, studyId);
+        BlindReadService.requireShown(detail.blind());
         return tenantTx.executeAs(actor.orgId(), () -> {
             var context = jdbc.sql("""
                     SELECT s.patient_id, s.dicom_study_uid, o.name AS org_name,

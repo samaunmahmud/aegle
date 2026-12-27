@@ -16,6 +16,8 @@ That is not accuracy, and the difference matters:
 
 So the honest reading is: **a fall is a reason to go and look, not a measurement of harm.** Every screen that shows these numbers carries that sentence.
 
+The first of these can now be measured rather than only warned about: [blind reads](blind-reads.md) hold the model's answer back on a random share of studies and compare.
+
 ## Where the rate stands: Wilson score intervals
 
 Three agreements out of four and 750 out of 1,000 are both "75%", and treating them the same is how a monitoring page misleads people. Each rate is reported with a 95% **Wilson score interval**.

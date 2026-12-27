@@ -1,0 +1,2613 @@
+{
+ "note": "Synthetic. No real reader or patient. Written by tools/reference/blind_reads_reference.py.",
+ "cases": [
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "EFFUSION",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "NORMAL",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "EFFUSION",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "PNEUMONIA",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "EFFUSION",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "NORMAL",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "NORMAL",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "EFFUSION",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "EFFUSION",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "NORMAL",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "EFFUSION",
+   "blind": null,
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "EFFUSION",
+   "final": "EFFUSION"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "PNEUMONIA",
+   "blind": null,
+   "final": "PNEUMONIA"
+  },
+  {
+   "arm": "BLIND",
+   "ai": "NORMAL",
+   "blind": "NORMAL",
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": "NORMAL"
+  },
+  {
+   "arm": "SHOWN",
+   "ai": "NORMAL",
+   "blind": null,
+   "final": null
+  },
+  {
+   "arm": "BLIND",
+   "ai": "PNEUMONIA",
+   "blind": "PNEUMONIA",
+   "final": "PNEUMONIA"
+  }
+ ],
+ "expected": {
+  "blindAssigned": 172,
+  "shownAssigned": 228,
+  "blindAgreement": {
+   "k": 122,
+   "n": 148,
+   "rate": 0.8243243243243243,
+   "low": 0.7550373869853624,
+   "high": 0.8772010065706692
+  },
+  "shownAgreement": {
+   "k": 183,
+   "n": 207,
+   "rate": 0.8840579710144928,
+   "low": 0.8332830747663121,
+   "high": 0.9208380591384687
+  },
+  "pull": {
+   "k1": 183,
+   "n1": 207,
+   "k2": 122,
+   "n2": 148,
+   "difference": 0.05973364669016845,
+   "low": -0.013574153811513737,
+   "high": 0.138177604827304
+  },
+  "worstLow": -0.04620563035495706,
+  "worstHigh": 0.18543451652386778,
+  "completion": {
+   "k1": 207,
+   "n1": 228,
+   "k2": 148,
+   "n2": 172,
+   "difference": 0.04742962056303557,
+   "low": -0.015173732703029658,
+   "high": 0.11472456642681698
+  },
+  "kappa": 0.7126857313521989,
+  "switched": {
+   "k": 13,
+   "n": 26,
+   "rate": 0.5,
+   "low": 0.3206059352575904,
+   "high": 0.6793940647424096
+  },
+  "left": {
+   "k": 6,
+   "n": 114,
+   "rate": 0.05263157894736842,
+   "low": 0.024342161507909535,
+   "high": 0.11008810589736982
+  },
+  "mcnemar": {
+   "toward": 13,
+   "away": 6,
+   "p": 0.1670684814453125
+  }
+ },
+ "newcombe": [
+  {
+   "k1": 56,
+   "n1": 70,
+   "k2": 48,
+   "n2": 80,
+   "difference": 0.20000000000000007,
+   "low": 0.05243147240236498,
+   "high": 0.33387265403690614
+  },
+  {
+   "k1": 9,
+   "n1": 10,
+   "k2": 3,
+   "n2": 10,
+   "difference": 0.6000000000000001,
+   "low": 0.1705227239345029,
+   "high": 0.809017973535488
+  },
+  {
+   "k1": 10,
+   "n1": 10,
+   "k2": 0,
+   "n2": 20,
+   "difference": 1.0,
+   "low": 0.6790860371419145,
+   "high": 1.0
+  },
+  {
+   "k1": 0,
+   "n1": 15,
+   "k2": 0,
+   "n2": 15,
+   "difference": 0.0,
+   "low": -0.20388330103584867,
+   "high": 0.20388330103584867
+  },
+  {
+   "k1": 29,
+   "n1": 29,
+   "k2": 29,
+   "n2": 29,
+   "difference": 0.0,
+   "low": -0.11696979849974076,
+   "high": 0.11696979849974076
+  },
+  {
+   "k1": 450,
+   "n1": 500,
+   "k2": 38,
+   "n2": 50,
+   "difference": 0.14,
+   "low": 0.03861109460741252,
+   "high": 0.27613943087486126
+  },
+  {
+   "k1": 31,
+   "n1": 40,
+   "k2": 35,
+   "n2": 40,
+   "difference": -0.09999999999999998,
+   "low": -0.26572916115625256,
+   "high": 0.07000053012791049
+  },
+  {
+   "k1": 1,
+   "n1": 200,
+   "k2": 0,
+   "n2": 30,
+   "difference": 0.005,
+   "low": -0.10858802194638409,
+   "high": 0.027773704397892937
+  }
+ ],
+ "mcnemar": [
+  {
+   "toward": 0,
+   "away": 0,
+   "p": 1.0
+  },
+  {
+   "toward": 1,
+   "away": 0,
+   "p": 1.0
+  },
+  {
+   "toward": 12,
+   "away": 2,
+   "p": 0.012939453125
+  },
+  {
+   "toward": 5,
+   "away": 5,
+   "p": 1.0
+  },
+  {
+   "toward": 3,
+   "away": 19,
+   "p": 0.0008554458618164062
+  },
+  {
+   "toward": 150,
+   "away": 101,
+   "p": 0.0023809925216453512
+  }
+ ],
+ "accuracyBounds": [
+  {
+   "agreementLow": 0.7550373869853624,
+   "agreementHigh": 0.8772010065706692,
+   "readerError": 0.0,
+   "low": 0.7550373869853624,
+   "high": 0.8772010065706692
+  },
+  {
+   "agreementLow": 0.7550373869853624,
+   "agreementHigh": 0.8772010065706692,
+   "readerError": 0.05,
+   "low": 0.7050373869853623,
+   "high": 0.9272010065706693
+  },
+  {
+   "agreementLow": 0.7550373869853624,
+   "agreementHigh": 0.8772010065706692,
+   "readerError": 0.1,
+   "low": 0.6550373869853624,
+   "high": 0.9772010065706692
+  },
+  {
+   "agreementLow": 0.7550373869853624,
+   "agreementHigh": 0.8772010065706692,
+   "readerError": 0.2,
+   "low": 0.5550373869853624,
+   "high": 1.0
+  },
+  {
+   "agreementLow": 0.7550373869853624,
+   "agreementHigh": 0.8772010065706692,
+   "readerError": 0.5,
+   "low": 0.2550373869853624,
+   "high": 1.0
+  },
+  {
+   "agreementLow": 0.02,
+   "agreementHigh": 0.09,
+   "readerError": 0.05,
+   "low": 0.0,
+   "high": 0.14
+  }
+ ]
+}

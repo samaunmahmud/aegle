@@ -20,7 +20,9 @@ type Filter = "all" | "critical" | "urgent" | "breached";
 type SortKey = "priority" | "waiting" | "sla" | "mrn";
 
 const SORTS: Record<SortKey, (a: WorklistItem, b: WorklistItem) => number> = {
-  priority: (a, b) => b.effectivePriority - a.effectivePriority,
+  // The server's order, left alone. A withheld study has no score to sort by here, and working its
+  // place out again would mean sending the number that is being withheld.
+  priority: () => 0,
   waiting: (a, b) => Date.parse(a.studyCreatedAt) - Date.parse(b.studyCreatedAt),
   sla: (a, b) => (a.slaDueAt ? Date.parse(a.slaDueAt) : Infinity) - (b.slaDueAt ? Date.parse(b.slaDueAt) : Infinity),
   mrn: (a, b) => a.patientMrn.localeCompare(b.patientMrn),
@@ -281,9 +283,15 @@ export function WorklistPage() {
                       onMouseEnter={() => setCursor(i)}
                     >
                       <td>
-                        <PriorityTag urgency={it.urgencyClass} />
-                        <span className="priority-score">{it.effectivePriority.toFixed(0)}</span>
-                        <PriorityExplain reason={it.priorityReason} waitBonus={it.waitBonus} />
+                        {it.answerWithheld ? (
+                          <span className="ptag ptag-none">Hidden</span>
+                        ) : (
+                          <>
+                            <PriorityTag urgency={it.urgencyClass} />
+                            <span className="priority-score">{it.effectivePriority?.toFixed(0)}</span>
+                            <PriorityExplain reason={it.priorityReason} waitBonus={it.waitBonus} />
+                          </>
+                        )}
                       </td>
                       <td>
                         <span className="mrn">{it.patientMrn}</span>
@@ -304,7 +312,12 @@ export function WorklistPage() {
                         </div>
                       </td>
                       <td>
-                        {it.topLabel ? (
+                        {it.answerWithheld ? (
+                          <div>
+                            <div className="cell-primary">AI answer hidden</div>
+                            <div className="cell-secondary">Shown once you've read it</div>
+                          </div>
+                        ) : it.topLabel ? (
                           <div className="ai-finding">
                             <AiTag />
                             <div>
@@ -328,6 +341,10 @@ export function WorklistPage() {
                         {sla ? (
                           <span className={`sla sla-${sla.state}`}>
                             <Icon.Clock /> {sla.text}
+                          </span>
+                        ) : it.answerWithheld && it.slaBreached ? (
+                          <span className="sla sla-breached">
+                            <Icon.Clock /> Past due
                           </span>
                         ) : (
                           "—"

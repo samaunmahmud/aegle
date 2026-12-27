@@ -209,6 +209,14 @@ public class EventStream {
         sub.lastWrite = Instant.now();
     }
 
+    /**
+     * Context for a study whose answer is being held back for a blind read. The study still
+     * arrives on every screen; how urgent the model thought it was would give the answer away.
+     */
+    public static Map<String, Object> withheldContext(String specialty) {
+        return Map.of("specialty", specialty == null ? "" : specialty, "critical", false, "answerWithheld", true);
+    }
+
     /** Context for a triage event, kept in one place so the API and the tests agree. */
     public static Map<String, Object> triageContext(String specialty, String urgencyClass, double priority) {
         return Map.of("specialty", specialty == null ? "" : specialty,

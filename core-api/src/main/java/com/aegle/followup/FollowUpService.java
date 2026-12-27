@@ -64,7 +64,8 @@ public class FollowUpService {
             List<Row> rows = jdbc.sql("""
                             SELECT fl.id, fl.prediction_id, fl.follow_up_due_by, fl.follow_up_modality,
                                    fl.follow_up_body_part, fl.follow_up_note, fl.urgency,
-                                   p.label, s.patient_id, s.study_date, s.modality AS study_modality,
+                                   CASE WHEN aegle_answer_withheld(s.id) THEN 'WITHHELD_UNTIL_READ'
+                                        ELSE p.label END AS label, s.patient_id, s.study_date, s.modality AS study_modality,
                                    s.body_part AS study_body_part
                             FROM finding_loops fl
                             JOIN predictions p ON p.id = fl.prediction_id

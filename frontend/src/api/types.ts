@@ -78,9 +78,10 @@ export interface WorklistItem {
   bodyPart: string;
   studyStatus: StudyStatus;
   state: WorklistState;
-  priorityScore: number;
+  /** Null while the answer is withheld, like every field below that would hint at it. */
+  priorityScore: number | null;
   waitBonus: number;
-  effectivePriority: number;
+  effectivePriority: number | null;
   urgencyClass: Urgency | null;
   topLabel: string | null;
   topProbability: number | null;
@@ -89,6 +90,8 @@ export interface WorklistItem {
   studyCreatedAt: string;
   assignedTo: string | null;
   priorityReason: unknown;
+  /** To be read blind first: the study keeps its place, and says nothing about why. */
+  answerWithheld: boolean;
 }
 
 export interface WorklistPage {
@@ -170,6 +173,62 @@ export interface StudyDetail {
   priority: unknown;
   measurements: MeasurementView[];
   measurementHistory: MeasurementPoint[];
+  /** Set when this study was drawn to be read before the AI's answer is shown. */
+  blind: BlindView | null;
+}
+
+export interface BlindView {
+  /** True while the answer is still held back. The rest of the page has nothing from the AI. */
+  pending: boolean;
+  /** Labels to choose from, alphabetical. Empty once read. */
+  options: string[];
+  label: string | null;
+  reader: string | null;
+  at: string | null;
+  openedEarlyReason: string | null;
+}
+
+export interface BlindShare {
+  count: number;
+  of: number;
+  rate: number;
+  low: number;
+  high: number;
+}
+
+export interface BlindGap {
+  difference: number;
+  low: number;
+  high: number;
+}
+
+/** What reading a random share of studies blind shows about a model, and about its influence. */
+export interface BlindReadResults {
+  modelName: string;
+  version: string;
+  /** The share being drawn now; 0 when switched off. */
+  share: number;
+  /** The share the reported studies were drawn at. Null before the first. */
+  comparedShare: number | null;
+  openedEarly: number;
+  minimumReads: number;
+  report: {
+    blindAssigned: number;
+    shownAssigned: number;
+    blindAgreement: BlindShare | null;
+    shownAgreement: BlindShare | null;
+    pull: BlindGap | null;
+    worst: { low: number; high: number } | null;
+    completion: BlindGap | null;
+    kappa: number | null;
+    switched: BlindShare | null;
+    left: BlindShare | null;
+    changedMindP: number;
+    verdict: "TOO_SOON" | "NOT_COMPARABLE" | "LEADS" | "AGAINST" | "NO_CLEAR_PULL";
+    summary: string;
+  };
+  coverage: string;
+  limitation: string;
 }
 
 export interface UploadResult {

@@ -104,13 +104,14 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 | **Best results** | malaria cells **AUC 0.997**, colonoscopy **0.995**, colorectal tissue **0.994**, brain MRI tumour type **0.992**, chest X-ray **0.974** |
 | **Honesty checks** | every image model is compared with a "shortcut" model that sees only image size and colour; **2 models were withdrawn** after failing their checks |
 | **Speed** | a study goes from upload to AI finding on the worklist in **a few seconds** on a laptop CPU |
-| **Tests** | **232 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **98 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
-| **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 11 database migrations |
+| **Tests** | **253 backend** (JUnit with a real Postgres in Testcontainers), **45 inference** (pytest), **116 frontend** (Vitest), plus the FHIR examples checked against the published structure definitions, run by GitHub Actions on every push |
+| **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 12 database migrations |
 | **Security** | TLS on every connection, mutual TLS for DICOM, row-level security per hospital, encrypted patient identifiers, a hash-chained audit log, rate limits and a strict Content Security Policy |
 | **After release** | a drift sentinel over the clinicians' own verdicts: a **Bernoulli CUSUM** tuned to catch a ten-point fall in agreement after about 97 reviews while crying wolf about once every 2,100, with **Wilson score intervals** on every rate and a breakdown by modality, body part, patient sex and acquisition route |
 | **Did anybody get it?** | A critical or urgent finding opens a loop the moment the prediction is written, and it shuts only when a **named person** says, at a recorded time, that they have it: a filed report, an opened worklist and a confident model are none of them acknowledgement, and there is deliberately no path that infers one. Silence escalates on a clock, and a recommended follow-up is a date rather than a sentiment, so the loop shuts when the follow-up happens rather than when somebody reads about it. [docs/closing-the-loop.md](docs/closing-the-loop.md) |
 | **Has the ground moved?** | The sentinel above needs an outcome for every case, which arrives late and comes from a clinician who was shown the prediction first — so it can read healthy while the model gets worse. This needs no outcomes at all: a **two-sample Kolmogorov–Smirnov** test on the model's own confidence and **Pearson's chi-squared** on modality, body part, acquisition route, patient sex and assigned urgency, against the first 300 studies this site put through the version. Flags survive **Benjamini–Hochberg**, because six features at one in twenty cry wolf often enough to get a tool switched off. It says the validation no longer covers what is arriving, and refuses to say the model got worse, because without labels it cannot know. [docs/has-the-ground-moved.md](docs/has-the-ground-moved.md) |
 | **Did the follow-up arrive?** | The loops above shut when a person ticks a box, and nobody ticks it: the follow-up is somebody else's appointment months away. Worse, routine findings open no loop at all — and incidental findings live exactly there, with published cohorts putting **36.6% lost to follow-up within a year**. So this asks the imaging record instead: has a study of the right kind arrived for this patient, in the window? It allows 60 days early (a six-month scan at five months is the follow-up) and 30 days late (appointments slip), and the scan that found the thing is never its own follow-up. It will not say a follow-up did not happen — it cannot know that — only that no such study arrived **here**, which is a fact about the record rather than the patient. [docs/did-the-follow-up-arrive.md](docs/did-the-follow-up-arrive.md) |
+| **Is the AI leading the doctor?** | Every figure above comes from a clinician who had already seen the answer, so none can separate a good model from a persuasive one. This holds the answer back on a **random share** of studies until the clinician has sealed their own reading, then compares the two groups with **Newcombe's interval**. It is withheld by the server at every place it could show, and a test swaps the model's answer and fails if anything a clinician can fetch changes. A critical finding is never held back. It gives the model's accuracy as a range that depends on how often you think the readers are wrong, because nobody here has the truth. [docs/blind-reads.md](docs/blind-reads.md) |
 | **Is the confidence honest?** | the worklist is ordered by the model's probability, so that probability is checked against this hospital's own reviews: a reliability curve, expected and maximum calibration error, the Brier score split into reliability, resolution and uncertainty, and a **temperature** fitted by minimising log loss on site. Resolution is shown beside the error because a model that predicts the base rate every time is perfectly calibrated and useless. Below 100 reviews it fits nothing and says so |
 | **Interoperability** | signed reports leave as **HL7 FHIR R4** (DiagnosticReport, Observation, ImagingStudy, Device, Provenance), checked in CI against the published structure definitions |
 
@@ -570,12 +571,12 @@ Per transaction the API sets the tenant with `SET LOCAL app.current_org_id = '<u
 
 ## Tests
 
-GitHub Actions runs all four suites on every push and pull request.
+GitHub Actions runs every suite on every push and pull request.
 
 ```bash
-cd core-api && mvn test                                # 232 tests; real Postgres via Testcontainers (needs Docker)
+cd core-api && mvn test                                # 253 tests; real Postgres via Testcontainers (needs Docker)
 cd inference-service && .venv/bin/python -m pytest -q  # 45 tests; builds small models, no weights needed
-cd frontend && npm run lint && npm test && npm run build   # 98 tests
+cd frontend && npm run lint && npm test && npm run build   # 116 tests
 python tools/validate_fhir_examples.py docs/fhir            # the FHIR examples against the spec
 ```
 
@@ -615,6 +616,7 @@ aegle/
 - **One label per image.** Each model answers one question (for example, "which tumour type?"); the brain MRI model cannot say whether a tumour is present, because every training slice had one.
 - **Some models are modest.** Retinopathy grading (72% accuracy) and seizure detection (about a third of seizures caught) are useful demonstrations, not tools to rely on.
 - **Not yet a full PACS.** One image per study is viewed in the browser; multi-frame series, measurements on the image and hanging protocols are not built.
+- **Blind reads cover part of the work.** Only single-image studies with one model and a non-critical finding are drawn, and the studies' places in the list still hint at how urgent the model thought they were.
 - **Push has a floor, not an average, of 250 ms.** Changes are swept from the event log on a timer, so an event committed just after a sweep waits for the next one. Replay for a reconnecting browser is capped at 500 events; one that has been offline longer reloads instead of catching up.
 - **The DICOM report has never met a real PACS.** It is validated by two independent DICOM implementations in CI, which is not the same as an archive accepting it at an IHE Connectathon. Aegle also hands the object over rather than storing it to the archive itself.
 - **The exported signature is a record, not a cryptographic one.** The FHIR `Provenance` says which clinician verified the report and when, in the form a receiving system expects; it does not carry a digital signature over the bytes, which needs a signing key the hospital holds.

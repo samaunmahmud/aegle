@@ -1,6 +1,7 @@
 package com.aegle.inference;
 
 import com.aegle.audit.AuditService;
+import com.aegle.blindread.BlindReadService;
 import com.aegle.config.AegleProperties;
 import com.aegle.notify.EventStream;
 import com.aegle.notify.NotificationEvent;
@@ -52,12 +53,13 @@ public class InferenceWorker {
     private final TriagePolicy triage;
     private final AuditService audit;
     private final NotificationService notifications;
+    private final BlindReadService blindReads;
     private final ObjectMapper json;
     private final AegleProperties.Worker cfg;
 
     public InferenceWorker(JdbcClient jdbc, TenantTx tenantTx, InferenceClient inference, ObjectStore store,
                            TriagePolicy triage, AuditService audit, NotificationService notifications,
-                           ObjectMapper json, AegleProperties props) {
+                           BlindReadService blindReads, ObjectMapper json, AegleProperties props) {
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
         this.inference = inference;
@@ -65,6 +67,7 @@ public class InferenceWorker {
         this.triage = triage;
         this.audit = audit;
         this.notifications = notifications;
+        this.blindReads = blindReads;
         this.json = json;
         this.cfg = props.worker();
     }
@@ -234,6 +237,10 @@ public class InferenceWorker {
             }
             jdbc.sql("UPDATE inference_jobs SET status = 'SUCCEEDED', error = NULL, finished_at = now() WHERE id = :id")
                     .param("id", job.id()).update();
+            // Drawn in the same transaction as the finding, so there is no moment at which the
+            // answer is readable and the study has not yet been put in a group.
+            boolean withheld = blindReads.draw(orgId, job.studyId(), topPredictionId,
+                    job.modelVersionId(), score.urgency());
             refreshStudyStatus(job.studyId());
             audit.record(orgId, null, "INFERENCE_COMPLETED", "study", job.studyId().toString(),
                     Map.of("jobId", job.id().toString(), "topLabel", result.predictions().get(0).label()));
@@ -241,8 +248,9 @@ public class InferenceWorker {
             // above rolls back, so does the notification, and no one is told about a result
             // that does not exist.
             notifications.publish(orgId, NotificationEvent.TOPIC_STUDY_TRIAGED, "ImagingStudy", job.studyId(),
-                    EventStream.triageContext(specialtyOf(job.studyId()),
-                            triage.urgencyOf(result.predictions().get(0).label()).name(), score.priority()));
+                    withheld ? EventStream.withheldContext(specialtyOf(job.studyId()))
+                            : EventStream.triageContext(specialtyOf(job.studyId()), score.urgency().name(),
+                                    score.priority()));
         });
     }
 

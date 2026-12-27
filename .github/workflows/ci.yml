@@ -69,6 +69,18 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # The worked example both the Java and TypeScript tests are marked against must be what the
+  # independent libraries say, not something edited until the tests passed.
+  statistics-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy scipy statsmodels scikit-learn
+      - run: python tools/reference/blind_reads_reference.py --check
+
   dicom-sr-examples:
     runs-on: ubuntu-latest
     steps:

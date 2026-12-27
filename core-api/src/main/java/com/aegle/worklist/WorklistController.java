@@ -39,13 +39,18 @@ public class WorklistController {
      * @param waitBonus    points for waiting, capped as configured
      * @param breachClimb  points for being past the deadline, uncapped: what stops a low-scored
      *                     study waiting for ever behind a stream of higher-scored ones
+     * @param answerWithheld this study is to be read blind first. It keeps its place in the list,
+     *                     because hiding an urgent case would be dangerous, but every field that
+     *                     would say what the model thought is null: the score, the urgency, and the
+     *                     deadline too, since the deadline is set by the urgency
      */
     public record Item(UUID studyId, String patientMrn, String specialty, String modality, String bodyPart,
                        String studyStatus,
-                       String state, double priorityScore, double waitBonus, double breachClimb,
-                       double effectivePriority,
+                       String state, Double priorityScore, double waitBonus, Double breachClimb,
+                       Double effectivePriority,
                        String urgencyClass, String topLabel, Double topProbability, OffsetDateTime slaDueAt,
-                       boolean slaBreached, OffsetDateTime studyCreatedAt, String assignedTo, JsonNode priorityReason) {}
+                       boolean slaBreached, OffsetDateTime studyCreatedAt, String assignedTo, JsonNode priorityReason,
+                       boolean answerWithheld) {}
 
     public record Page(List<Item> items, long total) {}
 
@@ -97,7 +102,7 @@ public class WorklistController {
             // bonus alone lets a low-scored study wait for ever, which is the case the model was
             // most likely to be wrong about.
             List<Item> items = jdbc.sql("""
-                    SELECT w.study_id, w.state, w.priority_score, w.priority_reason, w.sla_due_at,
+                    SELECT w.study_id, aegle_answer_withheld(w.study_id) AS withheld, w.state, w.priority_score, w.priority_reason, w.sla_due_at,
                            aegle_specialty(s.modality, s.body_part) AS specialty, s.modality, s.body_part, s.status, s.created_at, p.mrn_encrypted, u.full_name AS assignee,
                            LEAST(:cap, EXTRACT(EPOCH FROM (now() - s.created_at)) / 3600.0 * :perHour) AS wait_bonus,
                            GREATEST(0, EXTRACT(EPOCH FROM (now() - w.sla_due_at)) / 3600.0 * :breachClimb) AS breach_climb
@@ -185,14 +190,23 @@ public class WorklistController {
         double bonus = rs.getDouble("wait_bonus");
         double climb = rs.getDouble("breach_climb");
         OffsetDateTime sla = rs.getObject("sla_due_at", OffsetDateTime.class);
+        boolean breached = sla != null && sla.isBefore(OffsetDateTime.now());
+        if (rs.getBoolean("withheld")) {
+            // Still says when it is overdue: that is a fact about the wait, and worth the small hint.
+            return new Item(rs.getObject("study_id", UUID.class),
+                    phi.decrypt(rs.getBytes("mrn_encrypted"), "patients.mrn"), rs.getString("specialty"),
+                    rs.getString("modality"), rs.getString("body_part"), rs.getString("status"),
+                    rs.getString("state"), null, round(bonus), null, null, null, null, null, null, breached,
+                    rs.getObject("created_at", OffsetDateTime.class), rs.getString("assignee"), null, true);
+        }
         return new Item(rs.getObject("study_id", UUID.class),
                 phi.decrypt(rs.getBytes("mrn_encrypted"), "patients.mrn"), rs.getString("specialty"),
                 rs.getString("modality"),
                 rs.getString("body_part"), rs.getString("status"), rs.getString("state"), base, round(bonus),
                 round(climb), round(base + bonus + climb), text(reason, "urgencyClass"), text(reason, "topLabel"),
                 reason != null && reason.has("topProbability") ? reason.get("topProbability").asDouble() : null,
-                sla, sla != null && sla.isBefore(OffsetDateTime.now()),
-                rs.getObject("created_at", OffsetDateTime.class), rs.getString("assignee"), reason);
+                sla, breached,
+                rs.getObject("created_at", OffsetDateTime.class), rs.getString("assignee"), reason, false);
     }
 
     private static String text(JsonNode n, String field) {
