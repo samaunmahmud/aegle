@@ -57,7 +57,7 @@
         </div>
 
         <ul class="assurances">
-            <li>Encrypted end to end (TLS, mutual TLS for DICOM)</li>
+            <li>TLS on every connection, mutual TLS for DICOM</li>
             <li>Tamper-evident audit of every access</li>
             <li>Each AI model approved per organisation</li>
         </ul>
@@ -131,7 +131,7 @@
         <dl class="facts">
             <div><dt>7</dt><dd>departments</dd></div>
             <div><dt>11</dt><dd>AI models</dd></div>
-            <div><dt>100%</dt><dd>of findings signed by a clinician</dd></div>
+            <div><dt>0</dt><dd>findings final without a signature</dd></div>
         </dl>
 
         <footer class="signin-foot">
