@@ -89,6 +89,19 @@ describe("how a model is doing since it went live", () => {
     expect(screen.getByText("Holding steady")).toBeTruthy();
   });
 
+  it("leaves the approved rate out when the version has none", async () => {
+    // JSON has no NaN, so the API writes the word instead of a number.
+    vi.mocked(api.modelPerformance).mockResolvedValue(
+      report({ baseline: "NaN" as unknown as number, sentinel: null }),
+    );
+
+    render(<LiveAgreement modelId="m1" hasActiveVersion />);
+
+    await waitFor(() => expect(screen.getByText("No baseline to compare against")).toBeTruthy());
+    expect(screen.queryByText("Approved at")).toBeNull();
+    expect(screen.queryByText(/NaN/)).toBeNull();
+  });
+
   it("says plainly what to do when the model has drifted", async () => {
     vi.mocked(api.modelPerformance).mockResolvedValue(
       report({ sentinel: sentinel("ALERT", "Stop sending studies to this version.") }),

@@ -82,7 +82,8 @@ export function LiveAgreement({ modelId, hasActiveVersion }: { modelId: string; 
             <Rate rate={report.overall} />
           </dd>
         </div>
-        {report.baseline !== null && !Number.isNaN(report.baseline) && (
+        {/* A missing baseline arrives as the text "NaN", which Number.isNaN does not recognise. */}
+        {typeof report.baseline === "number" && Number.isFinite(report.baseline) && (
           <div>
             <dt>Approved at</dt>
             <dd>

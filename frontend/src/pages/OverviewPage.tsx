@@ -20,11 +20,11 @@ function greeting(d: Date) {
 export function OverviewPage() {
   const { name } = useAuth();
   const { summary, updatedAt } = useDepartmentSummary();
-  const [models, setModels] = useState<ModelEntry[]>([]);
+  const [models, setModels] = useState<ModelEntry[] | null>(null);
   const now = updatedAt || Date.now();
 
   useEffect(() => {
-    api.models().then(setModels).catch(() => setModels([]));
+    api.models().then(setModels).catch(() => setModels(null));
   }, []);
 
   const bySpecialty = new Map((summary ?? []).map((s) => [s.specialty, s]));
@@ -37,7 +37,7 @@ export function OverviewPage() {
     }),
     { open: 0, critical: 0, urgent: 0, breached: 0 },
   );
-  const live = models.filter((m) => m.activeVersion && m.enabledForOrganisation);
+  const live = (models ?? []).filter((m) => m.activeVersion && m.enabledForOrganisation);
   const first = name.split(/\s+/)[0];
 
   return (
@@ -54,8 +54,9 @@ export function OverviewPage() {
             {greeting(new Date(now))}, {first}
           </h1>
           <p className="page-subtitle">
-            Seven departments, {live.length} AI models screening incoming studies. Critical findings rise to the top
-            of every worklist.
+            {models?.length === 0
+              ? "No AI model is running yet, so nothing is being read or ranked. The README's setup section says how to add models."
+              : `Seven departments, ${live.length} AI model${live.length === 1 ? "" : "s"} screening incoming studies. Critical findings rise to the top of every worklist.`}
           </p>
         </div>
         <div className="hero-stats" aria-label="Department totals">
