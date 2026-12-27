@@ -16,6 +16,8 @@ public class StubInferenceClient implements InferenceClient {
     public volatile RuntimeException failure;
     /** Measurements returned with every prediction; the 10th image byte, if set, is the area. */
     public volatile boolean measure;
+    /** When set, returned as they are instead of the pneumonia pair. Highest probability first. */
+    public volatile List<Label> labels;
     public final AtomicInteger calls = new AtomicInteger();
     public final AtomicInteger renders = new AtomicInteger();
 
@@ -29,6 +31,7 @@ public class StubInferenceClient implements InferenceClient {
         calls.set(0);
         renders.set(0);
         measure = false;
+        labels = null;
     }
 
     public ModelInfo info() {
@@ -48,7 +51,7 @@ public class StubInferenceClient implements InferenceClient {
             throw failure;
         }
         double pneumonia = (image[8] & 0xFF) / 100.0;
-        List<Label> labels = pneumonia >= 0.5
+        List<Label> labels = this.labels != null ? this.labels : pneumonia >= 0.5
                 ? List.of(new Label("PNEUMONIA", pneumonia), new Label("NORMAL", 1 - pneumonia))
                 : List.of(new Label("NORMAL", 1 - pneumonia), new Label("PNEUMONIA", pneumonia));
         List<Measurement> measurements = measure
