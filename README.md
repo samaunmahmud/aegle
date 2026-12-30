@@ -648,14 +648,14 @@ aegle/
 - **Blind reads cover part of the work.** Only single-image studies with one model and a non-critical finding are drawn, and the studies' places in the list still hint at how urgent the model thought they were.
 - **Push has a floor, not an average, of 250 ms.** Changes are swept from the event log on a timer, so an event committed just after a sweep waits for the next one. Replay for a reconnecting browser is capped at 500 events; one that has been offline longer reloads instead of catching up.
 - **The DICOM report has never met a real PACS.** It is validated by two independent DICOM implementations in CI, which is not the same as an archive accepting it at an IHE Connectathon. Aegle also hands the object over rather than storing it to the archive itself.
-- **The exported signature is a record, not a cryptographic one.** The FHIR `Provenance` says which clinician verified the report and when, in the form a receiving system expects; it does not carry a digital signature over the bytes, which needs a signing key the hospital holds.
+- **The exported signature needs a key the hospital holds.** Give Aegle one and the FHIR bundle goes out with a detached JWS over its canonical bytes, so a receiving system can tell an altered report from an unaltered one ([how](docs/signed-reports.md)). Aegle never generates that key: one it made up would prove only that Aegle signed something. With no key configured, reports go out unsigned and say so. What is still missing is a certificate chain binding the key to a named organisation, and a timestamp authority — `when` is Aegle's own clock.
 - **AI findings travel as text, not as coded concepts.** Model labels go out in Aegle's own code system; mapping them to SNOMED CT needs a terminology server.
 
 ## What's next
 
 1. **Echocardiography, leukaemia and glaucoma models**, waiting on data access (data-use agreements and a glaucoma dataset without acquisition shortcuts).
 2. **External validation** of each model on data from a different hospital, with drift monitoring once live.
-3. **A cryptographic signature** on the exported report. The bundle records who verified it and when; signing the bytes themselves needs a key the hospital holds.
+3. **A certificate chain and a timestamp authority** for the exported report. The bundle is now signed over its bytes when a key is configured, but the signature says only that the holder of some key signed it; binding that key to a named organisation needs an X.509 chain from the hospital's PKI, and proving when it was signed needs a third party to countersign. The DICOM SR export is still unsigned.
 4. **Model labels mapped to SNOMED CT**, so a receiving system can act on a finding rather than read it. That needs a terminology server; today the labels travel as the models' own words in Aegle's own code system.
 5. **A hosted demo** with real certificates.
 6. **Sweeping old notification events** on a schedule, and acknowledged delivery per event.

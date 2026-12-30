@@ -2,6 +2,7 @@ package com.aegle.fhir;
 
 import com.aegle.audit.AuditService;
 import com.aegle.blindread.BlindReadService;
+import com.aegle.fhir.signing.ReportSigner;
 import com.aegle.security.Actor;
 import com.aegle.study.StudyService;
 import com.aegle.tenant.TenantTx;
@@ -30,12 +31,15 @@ public class FhirExportService {
     private final JdbcClient jdbc;
     private final TenantTx tenantTx;
     private final AuditService audit;
+    private final ReportSigner signer;
 
-    public FhirExportService(StudyService studies, JdbcClient jdbc, TenantTx tenantTx, AuditService audit) {
+    public FhirExportService(StudyService studies, JdbcClient jdbc, TenantTx tenantTx, AuditService audit,
+                             ReportSigner signer) {
         this.studies = studies;
         this.jdbc = jdbc;
         this.tenantTx = tenantTx;
         this.audit = audit;
+        this.signer = signer;
     }
 
     /** The study's report as a FHIR R4 transaction Bundle. */
@@ -88,7 +92,10 @@ public class FhirExportService {
             long signed = findings.stream().filter(f -> f.review() != null).count();
             audit.record(actor.orgId(), actor.userId(), "REPORT_EXPORTED", "study", studyId.toString(),
                     Map.of("format", "fhir-r4-bundle", "findings", findings.size(), "reviewed", signed));
-            return FhirReportBuilder.bundle(report);
+            // Signed last, over the finished bundle. Anything added after this point would be
+            // outside what the signature covers, which is the quiet way a signature stops meaning
+            // what it says.
+            return signer.sign(FhirReportBuilder.bundle(report));
         });
     }
 

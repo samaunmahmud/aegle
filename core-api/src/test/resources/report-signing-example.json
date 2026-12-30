@@ -1,0 +1,125 @@
+{
+  "note": "Worked example for the report signature. The signatures here were produced by an independent Python implementation (the cryptography library), so the Java port is not checking its own work. Only public keys are stored: no private key ships.",
+  "canonicalBundle": "{\"entry\":[{\"resource\":{\"conclusion\":\"Opacity in the right lower zone.\",\"id\":\"r1\",\"resourceType\":\"DiagnosticReport\",\"status\":\"final\"}},{\"resource\":{\"id\":\"o1\",\"resourceType\":\"Observation\",\"valueQuantity\":{\"unit\":\"1\",\"value\":0.8734}}},{\"resource\":{\"id\":\"p1\",\"recorded\":\"2026-12-30T09:15:00Z\",\"resourceType\":\"Provenance\",\"signature\":[{\"targetFormat\":\"application/fhir+json\",\"type\":[{\"code\":\"1.2.840.10065.1.12.1.5\",\"display\":\"Verification Signature\",\"system\":\"urn:iso-astm:E1762-95:2013\"}],\"when\":\"2026-12-30T09:15:00Z\",\"who\":{\"reference\":\"Practitioner/abc\"}}]}}],\"resourceType\":\"Bundle\",\"type\":\"transaction\"}",
+  "bundle": {
+    "resourceType": "Bundle",
+    "type": "transaction",
+    "entry": [
+      {
+        "resource": {
+          "resourceType": "DiagnosticReport",
+          "id": "r1",
+          "status": "final",
+          "conclusion": "Opacity in the right lower zone."
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Observation",
+          "id": "o1",
+          "valueQuantity": {
+            "value": 0.8734,
+            "unit": "1"
+          }
+        }
+      },
+      {
+        "resource": {
+          "resourceType": "Provenance",
+          "id": "p1",
+          "recorded": "2026-12-30T09:15:00Z",
+          "signature": [
+            {
+              "type": [
+                {
+                  "system": "urn:iso-astm:E1762-95:2013",
+                  "code": "1.2.840.10065.1.12.1.5",
+                  "display": "Verification Signature"
+                }
+              ],
+              "when": "2026-12-30T09:15:00Z",
+              "who": {
+                "reference": "Practitioner/abc"
+              },
+              "targetFormat": "application/fhir+json"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "signatures": [
+    {
+      "algorithm": "ES256",
+      "publicKeyDer": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHc5Uf0dvgZkhC0PT0dW4xjkSWX1M9rDrmrKGSbLrhgTyMQt2aBZWfLRfAwpsh8v1xfvqHAeMhqa544hTt0gu0A==",
+      "detachedJws": "eyJhbGciOiJFUzI1NiIsImtpZCI6IndhcmQta2V5LTEiLCJ0eXAiOiJKT1NFIn0..fU3xYDQiJxAYNZbj9_fSz_HzGOP65dADAe5FxI5kvHYRrjLuyDIrnIoXWmkReYfwYYMAjTTYrlm0uXCgMFHpzg"
+    },
+    {
+      "algorithm": "RS256",
+      "publicKeyDer": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6gHOHpX4wbY1od7Eu3YI5UPu/2D/rooTTe7avE2QyXzGDnVU2iQvDVTlnWDuBA35gkUQj7b6C5Iqj+4LZrYOV0uLN3dSjmoQHF0Ns0WNHKtlkKGHj350cZdcPPTDv3zTmNJpzBKb7gNKAcLNgecNFxgY4g8ZHhWjy1HxPrYAVUfSLkxSpOctDh8sStXDDosyRpVml8ur+2GO9XbXGnp7a4/gRpr8VRoEZKOKyOmEsiWapDVR1txc3/M55c+hSdnRQIq0Q9JZC3jaTJ1QF7wK1TVwDcYMuFVvStuIAllCusKYujaagwz74I7ES+HOJL9q2DgkGlrD+cQrL/czq4yPEQIDAQAB",
+      "detachedJws": "eyJhbGciOiJSUzI1NiIsImtpZCI6IndhcmQta2V5LTEiLCJ0eXAiOiJKT1NFIn0..n-yeEJyj2O-_C2sy6OmKXWonB6tYO9pYy4d-6wg2Ic0kpUe_8I3FOxBCKVzuRqT5cfLOGyErDUpuStrX4o3flW0H0e6xHqfhMbf-mocSREiRODoKT3xq5UQMgkoL8d9bnKuX94mQ_7pJzXXe5wKELDN2lSX5U-uRo21bozqu5tJiXADVJNMTYUXCyrG37MJEg-CifpbRsUJDn4t5XVldgc7uWNWrR89o_tQ564yhmBTIBJiTw9VBWH1v6Hs3ZxM-q4FrqabeQ14ewD_udW0Rh7G7kerFiBnuXMKk1p4wFQDrS-yKkTSU3P0fKgEUWnvotkmFTy5glryAQTQqv7D-HA"
+    }
+  ],
+  "canonicalCases": [
+    {
+      "what": "members sort by code unit",
+      "value": {
+        "b": 1,
+        "A": 2,
+        "a": 3
+      },
+      "expected": "{\"A\":2,\"a\":3,\"b\":1}"
+    },
+    {
+      "what": "no insignificant whitespace",
+      "value": [
+        1,
+        2,
+        3
+      ],
+      "expected": "[1,2,3]"
+    },
+    {
+      "what": "a probability keeps its four places",
+      "value": {
+        "v": 0.8734
+      },
+      "expected": "{\"v\":0.8734}"
+    },
+    {
+      "what": "a trailing zero goes",
+      "value": {
+        "v": 2.5
+      },
+      "expected": "{\"v\":2.5}"
+    },
+    {
+      "what": "a whole number has no point",
+      "value": {
+        "v": 3.0
+      },
+      "expected": "{\"v\":3}"
+    },
+    {
+      "what": "control characters escape",
+      "value": {
+        "v": "a\nb\tc"
+      },
+      "expected": "{\"v\":\"a\\nb\\tc\"}"
+    },
+    {
+      "what": "a quote and a backslash escape",
+      "value": {
+        "v": "a\"b\\c"
+      },
+      "expected": "{\"v\":\"a\\\"b\\\\c\"}"
+    },
+    {
+      "what": "null survives",
+      "value": {
+        "v": null
+      },
+      "expected": "{\"v\":null}"
+    }
+  ]
+}
