@@ -11,6 +11,19 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+// Keycloak refuses to be initialised twice and throws, which takes the whole page down. React's
+// StrictMode runs every effect twice in development, so the one attempt is kept and shared.
+let signIn: Promise<boolean> | undefined;
+
+function signInOnce(): Promise<boolean> {
+  signIn ??= keycloak.init({
+    onLoad: "login-required",
+    pkceMethod: "S256",
+    checkLoginIframe: false,
+  });
+  return signIn;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -18,12 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    keycloak
-      .init({
-        onLoad: "login-required",
-        pkceMethod: "S256",
-        checkLoginIframe: false,
-      })
+    signInOnce()
       .then((authenticated) => {
         if (cancelled) return;
         if (!authenticated) {

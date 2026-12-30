@@ -108,8 +108,8 @@ Hospitals produce far more scans, slides and recordings than their specialists c
 | **Code** | about **3,200 lines of Java**, **4,200 of Python** and **5,700 of TypeScript**; 12 database migrations |
 | **Security** | TLS on every connection, mutual TLS for DICOM, row-level security per hospital, encrypted patient identifiers, a hash-chained audit log, rate limits and a strict Content Security Policy |
 | **After release** | a drift sentinel over the clinicians' own verdicts: a **Bernoulli CUSUM** tuned to catch a ten-point fall in agreement after about 97 reviews while crying wolf about once every 2,100, with **Wilson score intervals** on every rate and a breakdown by modality, body part, patient sex and acquisition route |
-| **Did anybody get it?** | A critical or urgent finding opens a loop the moment the prediction is written, and it shuts only when a **named person** says, at a recorded time, that they have it: a filed report, an opened worklist and a confident model are none of them acknowledgement, and there is deliberately no path that infers one. Silence escalates on a clock, and a recommended follow-up is a date rather than a sentiment, so the loop shuts when the follow-up happens rather than when somebody reads about it. [docs/closing-the-loop.md](docs/closing-the-loop.md) |
-| **Has the ground moved?** | The sentinel above needs an outcome for every case, which arrives late and comes from a clinician who was shown the prediction first — so it can read healthy while the model gets worse. This needs no outcomes at all: a **two-sample Kolmogorov–Smirnov** test on the model's own confidence and **Pearson's chi-squared** on modality, body part, acquisition route, patient sex and assigned urgency, against the first 300 studies this site put through the version. Flags survive **Benjamini–Hochberg**, because six features at one in twenty cry wolf often enough to get a tool switched off. It says the validation no longer covers what is arriving, and refuses to say the model got worse, because without labels it cannot know. [docs/has-the-ground-moved.md](docs/has-the-ground-moved.md) |
+| **Did anybody get it?** | a critical or urgent finding opens a loop that shuts only when a **named person** says they have it. Silence escalates on a clock, and a recommended follow-up shuts when it happens, not when it is read. [docs/closing-the-loop.md](docs/closing-the-loop.md) |
+| **Has the ground moved?** | compares arriving studies with the first 300 a version read here, without needing outcomes: **Kolmogorov–Smirnov** on confidence, **chi-squared** on the case mix, corrected with **Benjamini–Hochberg**. It can say the validation no longer covers what is arriving, not that the model got worse. [docs/has-the-ground-moved.md](docs/has-the-ground-moved.md) |
 | **Did the follow-up arrive?** | The loops above shut when a person ticks a box, and nobody ticks it: the follow-up is somebody else's appointment months away. Worse, routine findings open no loop at all — and incidental findings live exactly there, with published cohorts putting **36.6% lost to follow-up within a year**. So this asks the imaging record instead: has a study of the right kind arrived for this patient, in the window? It allows 60 days early (a six-month scan at five months is the follow-up) and 30 days late (appointments slip), and the scan that found the thing is never its own follow-up. It will not say a follow-up did not happen — it cannot know that — only that no such study arrived **here**, which is a fact about the record rather than the patient. [docs/did-the-follow-up-arrive.md](docs/did-the-follow-up-arrive.md) |
 | **Is the AI leading the doctor?** | Every figure above comes from a clinician who had already seen the answer, so none can separate a good model from a persuasive one. This holds the answer back on a **random share** of studies until the clinician has sealed their own reading, then compares the two groups with **Newcombe's interval**. It is withheld by the server at every place it could show, and a test swaps the model's answer and fails if anything a clinician can fetch changes. A critical finding is never held back. It gives the model's accuracy as a range that depends on how often you think the readers are wrong, because nobody here has the truth. [docs/blind-reads.md](docs/blind-reads.md) |
 | **Is the confidence honest?** | the worklist is ordered by the model's probability, so that probability is checked against this hospital's own reviews: a reliability curve, expected and maximum calibration error, the Brier score split into reliability, resolution and uncertainty, and a **temperature** fitted by minimising log loss on site. Resolution is shown beside the error because a model that predicts the base rate every time is perfectly calibrated and useless. Below 100 reviews it fits nothing and says so |
@@ -499,23 +499,51 @@ The research behind the interface: the NHS Common User Interface guidance for pa
 
 ### Prerequisites
 
-Docker, Java 17 and Maven, Python 3.11, Node 22.
+Docker, Java 17 and Maven, Python 3.11, Node 22. Expect several GB of downloads the first time, mostly PyTorch and the Docker images.
 
-### Run it
+> [!IMPORTANT]
+> **The trained weights are not in this repository**, and training the eleven models takes gigabytes of medical images ([how](inference-service/README.md)). To see Aegle working without them, step 1 trains three small **sample models on computer drawings**. The uploads, triage, heatmaps and sign-off are the real ones. The findings mean nothing medically, and the study page and model registry label them `v0.0.0-sample`.
+
+### 1. Set up, once
 
 ```bash
-cp .env.example .env          # then change the values
-infra/tls/generate.sh         # local dev CA + certificates (once)
-set -a; source .env; set +a   # in every shell that starts a service below
+git clone https://github.com/samaunmahmud/aegle.git && cd aegle
+infra/make-env.sh             # .env, with a random value for every secret
+infra/tls/generate.sh         # local dev CA + certificates
 docker compose up -d          # Postgres, MinIO, Orthanc, Keycloak (all over TLS)
 
-cd core-api && SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run                     # https://localhost:8090
-cd inference-service && .venv/bin/uvicorn app.main:app --port 8000 \
-    --ssl-keyfile ../infra/tls/certs/server.key --ssl-certfile ../infra/tls/certs/server.crt
-docker compose --profile web up -d --build web                                     # https://localhost:5443
+cd inference-service
+python3.11 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m training.sample_models      # about a minute; never replaces real weights
+cd ../frontend && npm ci
 ```
 
-`cd frontend && npm install && npm run dev` serves the app with hot reload on https://localhost:5173 instead. To trust the local CA in your browser (macOS):
+### 2. Start the three services
+
+Each in its own terminal, from the repository's root:
+
+```bash
+set -a; source .env; set +a; cd core-api && SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run     # https://localhost:8090
+```
+
+```bash
+set -a; source .env; set +a; cd inference-service && .venv/bin/uvicorn app.main:app --port 8000 \
+    --ssl-keyfile ../infra/tls/certs/server.key --ssl-certfile ../infra/tls/certs/server.crt
+```
+
+```bash
+cd frontend && npm run dev                                                                     # https://localhost:5173
+```
+
+### 3. Fill the worklist and sign in
+
+```bash
+cd inference-service && .venv/bin/python ../tools/dev/seed_sample.py     # 12 drawings, fictional patients
+```
+
+If it says a model is not running yet, wait a minute: core-api looks for new models once a minute. Then open **https://localhost:5173** and sign in as `rita.radiologist` with the password `dev-only-password`.
+
+The certificates are your own, so the browser warns about them, once for the app and once for Keycloak on port 8443. To stop the warnings on macOS:
 
 ```bash
 security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db infra/tls/certs/ca.crt
@@ -535,7 +563,7 @@ All demo accounts use the password `dev-only-password` (local development only).
 | `ada.admin` | System administrator (DICOM senders) |
 | `otto.other` | A radiologist at a *different* hospital: sees none of this one's data |
 
-`tools/dev/seed_clinic.py` fills the demo clinic with fictional patients, studies analysed by the real models, signed reports and consults (it needs the training datasets on disk).
+The screenshots above come from `tools/dev/seed_clinic.py`, which adds studies read by the real models, signed reports and consults. It needs the trained weights and the datasets on disk.
 
 <details>
 <summary><b>More: DICOM from scanners, the production-style frontend, and the database role</b></summary>
@@ -551,7 +579,7 @@ Scanners and PACS send to Orthanc (C-STORE, port 4242, mutual TLS). core-api fol
 
 #### Production-style frontend
 
-nginx serves the built app with the full header set (the CSP is generated from `frontend/security-headers.ts`, the same source the dev server uses) and proxies `/api` to core-api over verified TLS (`AEGLE_API_UPSTREAM`). It replaces any client-sent `X-Forwarded-For`; core-api only trusts that header from `AEGLE_TRUSTED_PROXIES`, so audit entries record the real client address.
+`docker compose --profile web up -d --build web` serves the built app on https://localhost:5443. nginx sends the full header set (the CSP is generated from `frontend/security-headers.ts`, the same source the dev server uses) and proxies `/api` to core-api over verified TLS (`AEGLE_API_UPSTREAM`). It replaces any client-sent `X-Forwarded-For`; core-api only trusts that header from `AEGLE_TRUSTED_PROXIES`, so audit entries record the real client address.
 
 If a port is taken, override it: `AEGLE_API_PORT`, `AEGLE_API_URL` and a full `AEGLE_DB_URL` (keep `sslmode` and `sslrootcert`).
 
@@ -612,6 +640,7 @@ aegle/
 
 ## Limitations
 
+- **The trained weights are not published.** A fresh copy runs sample models trained on drawings; repeating the results above means downloading the datasets and training.
 - **Not validated for clinical use.** The models are trained on public research datasets, mostly from one or two centres; none has been tested on a hospital's own patients.
 - **One label per image.** Each model answers one question (for example, "which tumour type?"); the brain MRI model cannot say whether a tumour is present, because every training slice had one.
 - **Some models are modest.** Retinopathy grading (72% accuracy) and seizure detection (about a third of seizures caught) are useful demonstrations, not tools to rely on.

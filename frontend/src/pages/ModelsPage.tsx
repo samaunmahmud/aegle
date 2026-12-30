@@ -184,7 +184,7 @@ export function ModelsPage() {
         title="AI model registry"
         subtitle={
           models
-            ? `${deployed} model${deployed === 1 ? "" : "s"} running for your organisation. Every result is validated on patients the model never saw.`
+            ? `${deployed} model${deployed === 1 ? "" : "s"} running for your organisation. Results are from cases held back from training, where a model has them.`
             : "Loading…"
         }
       />

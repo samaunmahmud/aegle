@@ -1926,13 +1926,16 @@ textarea {
 .image-stack {
   position: relative;
   display: inline-block;
+  /* The margin belongs here, not on the image: the heatmap fills this box, so if the image were
+     narrower than the box the heatmap would point beside what the model looked at. */
+  max-width: calc(100% - 2rem);
   transform-origin: center;
   will-change: transform;
 }
 
 .image-stack img {
   display: block;
-  max-width: calc(100% - 2rem);
+  max-width: 100%;
   max-height: calc(100vh - 340px);
   min-height: 0;
   margin: auto;
@@ -2642,8 +2645,29 @@ textarea {
     grid-template-columns: 1fr;
   }
 
+  /* One row that scrolls sideways, so the cases are on the first screen and not below it. */
   .dept-rail {
     position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .dept-link {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .dept-link.active {
+    box-shadow: inset 0 -3px 0 var(--primary);
+  }
+
+  .dept-count {
+    min-width: 0;
+  }
+
+  .rail-heading,
+  .rail-help {
+    display: none;
   }
 
   .env-chip,

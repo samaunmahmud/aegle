@@ -94,6 +94,9 @@ services:
         VITE_KEYCLOAK_URL: https://localhost:8443
     environment:
       AEGLE_API_UPSTREAM: ${AEGLE_API_UPSTREAM:-https://host.docker.internal:8090}
+    # Docker Desktop defines this name by itself; Docker on Linux does not, and nginx will not start without it.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "5443:8443"
     volumes:
